@@ -14,6 +14,7 @@ export default function OrderResultPage() {
     const phone = params.get('nhapSdt') || '';
     const itemCount = params.get('soHang') || '';
     const itemName = params.get('tenHang') || '';
+    const createdAt = params.get('createdAt') || '';
     const useSvgPreview = params.get('__renderer') !== 'legacy';
     const districtShort = district.split('.')[1] || '';
     const previewRef = useRef(null);
@@ -81,6 +82,7 @@ export default function OrderResultPage() {
                             itemCount={itemCount}
                             itemName={itemName}
                             barcode={barcode}
+                            createdAt={createdAt}
                             barcodeError={barcodeError}
                             qrError={qrError}
                             onBarcodeError={() => setBarcodeError(true)}

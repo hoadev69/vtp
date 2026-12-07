@@ -1,14 +1,14 @@
 import React from 'react';
-import a7Template from '../../../../a7.svg';
+import a7Template from './assets/A7_8006_v2.svg';
+import logoVtp from './assets/logo-vtp.png';
+import iconBo from './assets/icon-bo.svg';
 
-const viewBoxScale = 10 * 25.4 / 96;
-const toViewBox = value => value * viewBoxScale;
 let measureContext;
 
 function textWidth(text, fontSize, fontWeight) {
     if (typeof document === 'undefined') return text.length * fontSize * 0.55;
     if (!measureContext) measureContext = document.createElement('canvas').getContext('2d');
-    measureContext.font = `${fontWeight} ${fontSize}px "Times New Roman", serif`;
+    measureContext.font = `${fontWeight} ${fontSize}px Arial, Roboto, sans-serif`;
     return measureContext.measureText(text).width;
 }
 
@@ -57,17 +57,38 @@ function wrapLines(value, maxWidth, fontSize, fontWeight, maxLines = 2) {
     return result;
 }
 
-function LabelText({ x, y, value, fontSize = 10, fontWeight = 500, maxWidth, uppercase = false }) {
+function formatSlipDate(value) {
+    const date = value ? new Date(value) : new Date();
+    const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
+    const pad = num => String(num).padStart(2, '0');
+    const d = `${pad(safeDate.getDate())}-${pad(safeDate.getMonth() + 1)}-${safeDate.getFullYear()}`;
+    const t = `${pad(safeDate.getHours())}:${pad(safeDate.getMinutes())}`;
+    const fullT = `${t}:${pad(safeDate.getSeconds())}`;
+    return { short: `${d} ${t}`, slash: `${pad(safeDate.getDate())}/${pad(safeDate.getMonth() + 1)}/${safeDate.getFullYear()} ${fullT}` };
+}
+
+function LabelText({
+    x,
+    y,
+    value,
+    fontSize = 9,
+    fontWeight = 500,
+    maxWidth,
+    uppercase = false,
+    textAnchor = 'start',
+    fill = '#000',
+}) {
     const text = uppercase ? String(value ?? '').toLocaleUpperCase('vi-VN') : String(value ?? '');
     const fitted = maxWidth ? fitLine(text, maxWidth, fontSize, fontWeight) : { text, fontSize };
     return (
         <text
-            x={toViewBox(x)}
-            y={toViewBox(y)}
-            fill="#000"
-            fontFamily="Times New Roman, serif"
-            fontSize={toViewBox(fitted.fontSize)}
+            x={x}
+            y={y}
+            fill={fill}
+            fontFamily="Arial, Roboto, sans-serif"
+            fontSize={fitted.fontSize}
             fontWeight={fontWeight}
+            textAnchor={textAnchor}
         >
             {fitted.text}
             {fitted.text !== text && <title>{text}</title>}
@@ -85,15 +106,21 @@ export default function LabelSvg({
     itemCount,
     itemName,
     barcode,
+    createdAt,
     barcodeError,
     qrError,
     onBarcodeError,
     onQrError,
 }) {
     const encodedBarcode = encodeURIComponent(barcode);
-    const address = `${village}, X.${commune}, ${district}, T.Lào Cai`;
-    const itemNameLines = wrapLines(itemName, 275, 10, 500, 2);
-    const lowerRowOffset = itemNameLines.length > 1 ? 12.5 : 0;
+    const address = [village, commune ? `X.${commune}` : '', district, 'T.Lào Cai'].filter(Boolean).join(', ');
+    const addressLines = wrapLines(address, 224, 8, 500, 2);
+    const routeLabel = ['TTKT1', districtShort || district, commune].filter(Boolean).join(' - ');
+    const postOfficeLabel = commune ? `BC ${commune} - LCI` : 'TTKT1 - LCI';
+    const productSummary = [itemCount ? `(${itemCount})` : '', itemName].filter(Boolean).join(' ') || '—';
+    const dates = formatSlipDate(createdAt);
+    const barcodeLabelWidth = Math.min(260, textWidth(barcode, 11, 700));
+    const barcodeTextX = 189 + 8;
 
     return (
         <svg
@@ -101,74 +128,106 @@ export default function LabelSvg({
             className="result-label-svg"
             height="74mm"
             role="img"
-            viewBox="0 0 1050 740"
+            viewBox="0 0 378 272"
             width="105mm"
             xmlns="http://www.w3.org/2000/svg"
         >
             <title>Tem vận chuyển {barcode}</title>
-            <image href={a7Template} x="0" y="0" width="1050" height="740" preserveAspectRatio="none" />
-            <rect
-                x={toViewBox(0.5)}
-                y={toViewBox(0.5)}
-                width={1050 - toViewBox(1)}
-                height={740 - toViewBox(1)}
-                fill="none"
-                stroke="#000"
-                strokeWidth={toViewBox(1)}
+            <rect x="0" y="0" width="378" height="272" fill="#fff" />
+            <image href={a7Template} x="0" y="0" width="378" height="272" preserveAspectRatio="none" />
+            <rect x="0.5" y="0.5" width="377" height="271" fill="none" stroke="#000" strokeWidth="1" />
+
+            {/* Index badge (top-right) */}
+            <rect x="366" y="1" width="11" height="11" rx="5.5" fill="#fff" stroke="#000" strokeWidth="0.9" />
+            <text x="371.5" y="9" fill="#000" fontFamily="Arial, Roboto, sans-serif" fontSize="8" fontWeight="700" textAnchor="middle">1</text>
+
+            {/* Logo VTP */}
+            <image href={logoVtp} x="334" y="8" width="40" height="13" preserveAspectRatio="xMidYMid meet" />
+
+            {/* Geography header */}
+            <LabelText x={45} y={15} value="Lào Cai" fontSize={10} fontWeight={700} uppercase maxWidth={260} />
+            <LabelText x={45} y={32} value={districtShort || district} fontSize={12} fontWeight={700} uppercase maxWidth={165} />
+            <LabelText x={45} y={49} value={commune} fontSize={10} fontWeight={700} uppercase maxWidth={195} />
+            <LabelText x={376} y={32} value={postOfficeLabel} fontSize={10} fontWeight={700} uppercase textAnchor="end" maxWidth={145} />
+
+            {/* Route box */}
+            <rect x="2" y="54" width="374" height="21" fill="none" stroke="#000" strokeWidth="1" />
+            <LabelText x={189} y={69} value={`${routeLabel} /`} fontSize={13} fontWeight={700} uppercase textAnchor="middle" maxWidth={366} />
+
+            {/* Block 1: weight & service */}
+            <LabelText
+                x={376}
+                y={87}
+                value="0.05 / 0.05 Kg / - - - (cm) / NHANH / NỘI MIỀN / TTKT1"
+                fontSize={8.5}
+                fontWeight={700}
+                textAnchor="end"
+                maxWidth={372}
             />
 
-            <circle cx={toViewBox(371.34)} cy={toViewBox(12.5)} r={toViewBox(11.75)} fill="none" stroke="#000" strokeWidth={toViewBox(1.5)} />
-            <text x={toViewBox(371.34)} y={toViewBox(17.8)} fill="#000" fontFamily="Times New Roman, serif" fontSize={toViewBox(15)} fontWeight="700" textAnchor="middle">54</text>
-            <LabelText x={71} y={18.05} value="lào cai" fontSize={15} fontWeight={700} uppercase />
-            <LabelText x={71} y={43} value={districtShort} fontSize={20} fontWeight={700} uppercase maxWidth={205} />
-            <LabelText x={71} y={69.05} value={commune} fontSize={15} fontWeight={700} uppercase maxWidth={205} />
+            {/* Block 2: sender / timestamp | waybill */}
+            <LabelText
+                x={2}
+                y={100}
+                value={`${recipientName || 'VTP'} | ${dates.slash}`}
+                fontSize={7.5}
+                fontWeight={500}
+                uppercase
+                maxWidth={255}
+            />
+            <LabelText x={376} y={100} value={barcode} fontSize={8} fontWeight={700} uppercase textAnchor="end" maxWidth={112} />
 
-            <text fill="#000" fontFamily="Times New Roman, serif" fontSize={toViewBox(11)} fontWeight="700">
-                <tspan x={toViewBox(122.84)} y={toViewBox(82)} fontWeight="400">0.05 /</tspan>
-                <tspan x={toViewBox(147.91)} y={toViewBox(83)}>0.05 Kg / --- (cm) /</tspan>
-                <tspan x={toViewBox(233.44)} y={toViewBox(83)}>NHANH / NỘI MIỀN / TTKT1</tspan>
-            </text>
-
+            {/* Center Code 128 Barcode + Icon + Waybill text */}
             {barcodeError ? (
-                <text x={toViewBox(92.4)} y={toViewBox(116)} fill="#a32626" fontFamily="Arial, sans-serif" fontSize={toViewBox(10)}>Không tải được mã vạch</text>
+                <text x="189" y="130" fill="#a32626" fontFamily="Arial, sans-serif" fontSize="9.5" textAnchor="middle">Không tải được mã vạch</text>
             ) : (
                 <image
                     aria-label="Mã vạch"
                     href={`/api/barcode?text=${encodedBarcode}`}
-                    x={toViewBox(92.4)}
-                    y={toViewBox(96)}
-                    width={toViewBox(212)}
-                    height={toViewBox(50)}
+                    x="119"
+                    y="104"
+                    width="140"
+                    height="40"
                     preserveAspectRatio="none"
                     onError={onBarcodeError}
                 />
             )}
+            <image href={iconBo} x={Math.max(60, 189 - barcodeLabelWidth / 2 - 10)} y="145" width="15" height="12" preserveAspectRatio="xMidYMid meet" />
+            <LabelText x={barcodeTextX} y={155} value={barcode} fontSize={11} fontWeight={700} textAnchor="middle" maxWidth={260} />
 
+            {/* Receiver & Address */}
+            <LabelText x={2} y={171} value={`${recipientName} / ${phone || '**********'}`} fontSize={8.5} fontWeight={500} maxWidth={224} />
+            <text x="2" y="183" fill="#000" fontFamily="Arial, Roboto, sans-serif" fontSize="8" fontWeight="500">
+                {addressLines.map((line, index) => (
+                    <tspan key={`${index}-${line}`} x="2" dy={index === 0 ? 0 : 10}>{line}</tspan>
+                ))}
+            </text>
+
+            {/* Right QR Code */}
             {qrError ? (
-                <text x={toViewBox(306.8)} y={toViewBox(195)} fill="#a32626" fontFamily="Arial, sans-serif" fontSize={toViewBox(10)}>Không tải được mã QR</text>
+                <text x="340" y="192" fill="#a32626" fontFamily="Arial, sans-serif" fontSize="8" textAnchor="middle">Lỗi QR</text>
             ) : (
                 <image
                     aria-label="Mã QR"
                     href={`/api/qrcode?text=${encodedBarcode}`}
-                    x={toViewBox(306.8)}
-                    y={toViewBox(161)}
-                    width={toViewBox(65)}
-                    height={toViewBox(65)}
+                    x="312"
+                    y="162"
+                    width="56"
+                    height="56"
                     preserveAspectRatio="none"
                     onError={onQrError}
                 />
             )}
 
-            <LabelText x={16} y={163} value={`${recipientName} / ${phone || '**********'}`} maxWidth={275} />
-            <LabelText x={16} y={177} value={address} maxWidth={275} />
-            <text x={toViewBox(16)} y={toViewBox(194)} fill="#000" fontFamily="Times New Roman, serif" fontSize={toViewBox(10)} fontWeight="500">
-                {itemNameLines.map((line, index) => (
-                    <tspan key={`${index}-${line}`} x={toViewBox(16)} dy={index === 0 ? 0 : toViewBox(12.5)}>{line}</tspan>
-                ))}
-            </text>
-            <LabelText x={16} y={212 + lowerRowOffset} value={itemCount} maxWidth={275} />
-            <LabelText x={75} y={234 + lowerRowOffset} value="********* đ" fontSize={14} fontWeight={700} maxWidth={150} />
-            <LabelText x={206} y={231 + lowerRowOffset} value="0đ" />
+            {/* COD & KHÔNG XEM HÀNG */}
+            <LabelText x={58} y={213} value="********* đ" fontSize={11} fontWeight={700} maxWidth={140} />
+            <rect x="230" y="201" width="72" height="14" fill="none" stroke="#E30D05" strokeWidth="1.2" strokeDasharray="3 2" />
+            <LabelText x={266} y={210.5} value="KHÔNG XEM HÀNG" fontSize={6.8} fontWeight={700} textAnchor="middle" fill="#E30D05" />
+
+            {/* Product & Order Note & Date */}
+            <LabelText x={2} y={232} value={productSummary} fontSize={9} fontWeight={500} maxWidth={274} />
+            <LabelText x={2} y={245} value={`Ghi chú: ${itemCount ? `${itemCount} kiện` : '—'}`} fontSize={8} fontWeight={500} maxWidth={274} />
+            <LabelText x={340} y={236} value={dates.short} fontSize={8} fontWeight={700} textAnchor="middle" maxWidth={68} />
         </svg>
     );
 }

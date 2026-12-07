@@ -94,6 +94,7 @@ export default function OrderManagementPage({ onSessionExpired }) {
             chonHuyen: order.district,
             chonXa: order.commune,
             chonThon: order.village,
+            createdAt: order.created_at || '',
         });
         Object.entries(order.fields || {}).forEach(([key, value]) => query.set(key, value));
         navigate(`/ketqua.html?${query}`);

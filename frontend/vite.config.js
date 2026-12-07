@@ -24,7 +24,7 @@ function serviceWorkerPlugin() {
         },
         generateBundle(_options, bundle) {
             const buildAssets = Object.values(bundle).filter(asset => (
-                asset.type === 'chunk' || (asset.type === 'asset' && /\.(css|woff2?|svg)$/.test(asset.fileName))
+                asset.type === 'chunk' || (asset.type === 'asset' && /\.(css|woff2?|svg|png)$/.test(asset.fileName))
             ));
             const files = [...new Set([
                 'index.html',
