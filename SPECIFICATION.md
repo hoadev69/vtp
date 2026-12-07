@@ -79,7 +79,7 @@ Tài liệu này mô tả toàn bộ cấu trúc mã nguồn, mô hình dữ li�
    - `app_settings`: `key` (PK), `value` — lưu cờ seed (`geography_seeded`, `villages_seeded`, `form_fields_seeded`) và mốc migration (`barcode_registry_v1`).
 
 4. **Lịch sử tạo tem, Kiểm kê & Barcode Registry**:
-   - `history`: `id`, `ip`, `barcode`, `district`, `commune`, `village`, `legacy_username`, `creator_username`, `field_values` (JSON snapshot), `anonymous_user_id`, `created_at`.
+   - `history`: `id`, `ip`, `barcode`, `district`, `commune`, `village`, `legacy_username`, `creator_username`, `field_values` (JSON snapshot), `short_token` (UNIQUE index, 8 ký tự ngẫu nhiên cho link rút gọn), `anonymous_user_id`, `created_at`.
    - `inventory_history`: `id`, `ip`, `waybill`, `creator_username`, `anonymous_user_id`, `created_by_user_id` (FK `users.id` `ON DELETE SET NULL`), `created_at`.
    - `barcode_registry`: `barcode` (`COLLATE BINARY` PK), `status` (`'legacy_unique' | 'legacy_ambiguous' | 'new' | 'released'`), `origin` (`'legacy' | 'new'`), `registered_at`, `released_at`, `legacy_history_count`. Có `CHECK` đồng bộ `status = 'released'` ⇔ `released_at IS NOT NULL`.
    - `barcode_registry_history`: `(barcode, history_id)` PK, `history_id` UNIQUE, FK CASCADE tới `barcode_registry(barcode)` và `history(id)`.
@@ -150,7 +150,8 @@ Tài liệu này mô tả toàn bộ cấu trúc mã nguồn, mô hình dữ li�
 |---|---|---|
 | `GET /api/geography` | `blockIfIpBlocked`, `identifyAnonymousUser` | Trả cây `districts → communes → villages` (chỉ mục `is_hidden = 0`). |
 | `GET /api/form-fields` | `blockIfIpBlocked`, `identifyAnonymousUser` | Trả danh sách cấu hình 4 trường nhập liệu theo `sort_order`. |
-| `POST /api/history` | `blockIfIpBlocked`, `identifyAnonymousUser`, `generationRateLimit` | Lưu bản ghi tạo tem vào `history` + `barcode_registry`. Trường ẩn (`visible = 0`) bị server ép dùng `default_value`. Trả `201 { id, fields }`. |
+| `POST /api/history` | `blockIfIpBlocked`, `identifyAnonymousUser`, `generationRateLimit` | Lưu bản ghi tạo tem vào `history` + `barcode_registry`, sinh `short_token` 8 ký tự. Trường ẩn (`visible = 0`) bị server ép dùng `default_value`. Trả `201 { id, token, fields }`. |
+| `GET /api/ketqua/:token` | `blockIfIpBlocked`, `identifyAnonymousUser` | Tra cứu thông tin tem theo `short_token` (hoặc trả `404` nếu không tồn tại/quá hạn 72 giờ). |
 | `GET /api/barcode?text=...` | `blockIfIpBlocked`, `identifyAnonymousUser`, `generationRateLimit` | Sinh ảnh PNG barcode Code 128 qua `bwip-js` (`scale: 3, height: 12`), tối đa 512 ký tự. |
 | `GET /api/qrcode?text=...` | `blockIfIpBlocked`, `identifyAnonymousUser`, `generationRateLimit` | Sinh ảnh PNG QR Code qua `qrcode` (`width: 150, margin: 1`), tối đa 512 ký tự. |
 | `POST /api/kiemke` | `blockIfIpBlocked`, `identifyAnonymousUser`, `requireInventoryUser`, `generationRateLimit` | Sinh QR DataURL (`width: 260, margin: 1`) cho `waybill` và lưu vào `inventory_history`. Trả `201 { id, qrCode }`. |

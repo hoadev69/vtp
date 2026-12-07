@@ -98,6 +98,10 @@ export default function PublicOrderPage() {
 
         try {
             const result = await apiRequest('/api/history', { method: 'POST', body: payload });
+            if (result?.token) {
+                navigate(`/ketqua.html?${result.token}`);
+                return;
+            }
             const query = new URLSearchParams();
             query.set('chonHuyen', payload.chonHuyen);
             query.set('chonXa', payload.chonXa);

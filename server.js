@@ -166,6 +166,16 @@ function hashInventorySessionToken(value) {
     return createHash('sha256').update(value).digest('hex');
 }
 
+const SHORT_TOKEN_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+function generateShortToken(length = 8) {
+    const bytes = randomBytes(length);
+    let token = '';
+    for (let i = 0; i < length; i += 1) {
+        token += SHORT_TOKEN_ALPHABET[bytes[i] % SHORT_TOKEN_ALPHABET.length];
+    }
+    return token;
+}
+
 const getAnonymousSession = database.prepare(
     'SELECT anonymous_user_id FROM anonymous_sessions WHERE id = ?',
 );
@@ -594,27 +604,64 @@ app.post('/api/history', blockIfIpBlocked, identifyAnonymousUser, generationRate
     }));
 
     let registration;
+    let shortToken = '';
     try {
-        registration = barcodeRegistry.registerHistory(database, barcode, normalizedBarcode => database.prepare(`
-            INSERT INTO history (ip, barcode, district, commune, village, field_values, created_at, anonymous_user_id, creator_username)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(
-            req.clientIp,
-            normalizedBarcode,
-            chonHuyen,
-            chonXa,
-            chonThon,
-            JSON.stringify(fields),
-            new Date().toISOString(),
-            req.anonymousUserId,
-            creatorUsername,
-        ));
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+            shortToken = generateShortToken(8);
+            try {
+                registration = barcodeRegistry.registerHistory(database, barcode, normalizedBarcode => database.prepare(`
+                    INSERT INTO history (ip, barcode, district, commune, village, field_values, created_at, anonymous_user_id, creator_username, short_token)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `).run(
+                    req.clientIp,
+                    normalizedBarcode,
+                    chonHuyen,
+                    chonXa,
+                    chonThon,
+                    JSON.stringify(fields),
+                    new Date().toISOString(),
+                    req.anonymousUserId,
+                    creatorUsername,
+                    shortToken,
+                ));
+                break;
+            } catch (insertError) {
+                if (insertError.code === 'SQLITE_CONSTRAINT_UNIQUE' && attempt < 4) continue;
+                throw insertError;
+            }
+        }
     } catch (error) {
         console.error('Không thể lưu lịch sử tạo mã.', { code: error.code || 'UNEXPECTED_ERROR' });
         return res.status(500).json({ error: 'Không thể lưu lịch sử tạo mã.' });
     }
 
-    res.status(201).json({ id: registration.historyId, fields });
+    res.status(201).json({ id: registration.historyId, token: shortToken, fields });
+});
+
+app.get('/api/ketqua/:token', blockIfIpBlocked, identifyAnonymousUser, (req, res) => {
+    pruneGeneratedCodeHistory();
+    const token = typeof req.params.token === 'string' ? req.params.token.trim() : '';
+    if (!/^[a-z0-9]{6,24}$/i.test(token)) {
+        return res.status(400).json({ error: 'Mã tra cứu tem không hợp lệ.' });
+    }
+
+    const row = database.prepare(`
+        SELECT barcode, district, commune, village, field_values, created_at
+        FROM history
+        WHERE short_token = ?
+    `).get(token);
+    if (!row) {
+        return res.status(404).json({ error: 'Không tìm thấy thông tin tem hoặc mã đã hết hạn.' });
+    }
+
+    res.json({
+        barcode: row.barcode,
+        district: row.district,
+        commune: row.commune,
+        village: row.village,
+        fields: parseFieldValues(row.field_values),
+        created_at: row.created_at,
+    });
 });
 
 app.post('/api/kiemke', blockIfIpBlocked, identifyAnonymousUser, requireInventoryUser, generationRateLimit, async (req, res) => {
@@ -958,7 +1005,7 @@ app.get('/api/admin/history', requireAdmin, (req, res) => {
     const rows = database.prepare(`
         SELECT h.id, h.ip, h.anonymous_user_id, COALESCE(c.label, '') AS ip_label,
             h.creator_username, h.legacy_username, h.barcode, h.district, h.commune, h.village,
-            h.field_values, h.created_at
+            h.field_values, h.short_token, h.created_at
         FROM history h
         LEFT JOIN ip_controls c ON c.ip = h.ip
         ${where}
@@ -1454,7 +1501,7 @@ app.get('/api/admin/ips/:ip/history', requireAdmin, (req, res) => {
     const limit = 50;
     const total = database.prepare('SELECT COUNT(*) AS count FROM history WHERE ip = ?').get(ip).count;
     const rows = database.prepare(`
-        SELECT id, ip, barcode, district, commune, village, creator_username, legacy_username, field_values, created_at
+        SELECT id, ip, barcode, district, commune, village, creator_username, legacy_username, field_values, short_token, created_at
         FROM history
         WHERE ip = ?
         ORDER BY id DESC

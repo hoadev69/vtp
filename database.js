@@ -145,6 +145,7 @@ if (historyColumns.length === 0) {
             village TEXT NOT NULL,
             legacy_username TEXT,
             creator_username TEXT,
+            short_token TEXT,
             created_at TEXT NOT NULL
         );
     `);
@@ -163,6 +164,7 @@ if (historyColumns.length === 0) {
             village TEXT NOT NULL,
             legacy_username TEXT,
             creator_username TEXT,
+            short_token TEXT,
             created_at TEXT NOT NULL
         );
         INSERT INTO history (id, ip, barcode, district, commune, village, legacy_username, created_at)
@@ -183,6 +185,9 @@ if (!currentHistoryColumns.some(column => column.name === 'anonymous_user_id')) 
 if (!currentHistoryColumns.some(column => column.name === 'creator_username')) {
     database.exec('ALTER TABLE history ADD COLUMN creator_username TEXT');
 }
+if (!currentHistoryColumns.some(column => column.name === 'short_token')) {
+    database.exec('ALTER TABLE history ADD COLUMN short_token TEXT');
+}
 
 const inventoryHistoryColumns = database.pragma('table_info(inventory_history)');
 if (!inventoryHistoryColumns.some(column => column.name === 'anonymous_user_id')) {
@@ -199,6 +204,7 @@ database.exec(`
     CREATE INDEX IF NOT EXISTS history_created_at_idx ON history(created_at DESC);
     CREATE INDEX IF NOT EXISTS history_ip_idx ON history(ip);
     CREATE INDEX IF NOT EXISTS history_anonymous_user_idx ON history(anonymous_user_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS history_short_token_idx ON history(short_token);
     CREATE INDEX IF NOT EXISTS villages_commune_idx ON villages(commune_id, is_hidden, name COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS inventory_history_created_at_idx ON inventory_history(created_at DESC);
     CREATE INDEX IF NOT EXISTS inventory_history_anonymous_user_idx ON inventory_history(anonymous_user_id);

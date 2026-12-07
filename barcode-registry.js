@@ -206,10 +206,13 @@ function resolveBarcodeHistory(database, rawBarcode) {
     `).get(barcode);
     if (!registry) return { status: 'not_found', barcode, rows: [] };
 
+    const hasShortToken = database.pragma('table_info(history)').some(column => column.name === 'short_token');
+    const shortTokenSelect = hasShortToken ? 'h.short_token' : 'NULL AS short_token';
+
     const rows = database.prepare(`
         SELECT h.id, h.ip, h.anonymous_user_id, COALESCE(c.label, '') AS ip_label,
             h.creator_username, h.legacy_username, h.barcode, h.district, h.commune, h.village,
-            h.field_values, h.created_at
+            h.field_values, ${shortTokenSelect}, h.created_at
         FROM barcode_registry_history m
         JOIN history h ON h.id = m.history_id
         LEFT JOIN ip_controls c ON c.ip = h.ip

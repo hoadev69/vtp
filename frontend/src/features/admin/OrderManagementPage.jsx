@@ -89,6 +89,10 @@ export default function OrderManagementPage({ onSessionExpired }) {
         if (!printConfirmation) return;
         const order = printConfirmation;
         setPrintConfirmation(null);
+        if (order.short_token) {
+            navigate(`/ketqua.html?${order.short_token}`);
+            return;
+        }
         const query = new URLSearchParams({
             barcode: order.barcode,
             chonHuyen: order.district,
