@@ -279,7 +279,7 @@ test('Admin APIs integrate with isolated SQLite for auth, history, users, geogra
             method: 'POST', body: {
                 barcode: 'PHASE94-HIDDEN-FIELD', chonHuyen: 'Phase94 District', chonXa: 'Phase94 Commune', chonThon: '', fields: {},
             },
-        })).status, 409);
+        })).status, 201);
 
         const ipRows = await readJson(await request('/api/admin/ips', { cookie: adminCookie }));
         assert.ok(ipRows.some(entry => entry.ip === '203.0.113.94'));

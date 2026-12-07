@@ -79,7 +79,6 @@ export default function OrderForm({
                                     name={field.key}
                                     type="hidden"
                                     value={fieldValues[field.key] ?? field.defaultValue ?? ''}
-                                    onChange={event => onFieldChange(field.key, event.target.value)}
                                 />
                             )
                         ))}

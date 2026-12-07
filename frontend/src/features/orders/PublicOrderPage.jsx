@@ -4,20 +4,11 @@ import { apiRequest } from '../../shared/api/client.js';
 import { useAppNavigation } from '../../shared/NavigationContext.jsx';
 import OrderForm from './OrderForm.jsx';
 
-let orderConfigurationRequest;
-
 function loadOrderConfiguration() {
-    if (!orderConfigurationRequest) {
-        orderConfigurationRequest = Promise.all([
-            apiRequest('/api/geography'),
-            apiRequest('/api/form-fields'),
-        ]).then(([geography, formFields]) => ({ geography, formFields }))
-            .catch(error => {
-                orderConfigurationRequest = undefined;
-                throw error;
-            });
-    }
-    return orderConfigurationRequest;
+    return Promise.all([
+        apiRequest('/api/geography'),
+        apiRequest('/api/form-fields'),
+    ]).then(([geography, formFields]) => ({ geography, formFields }));
 }
 
 export default function PublicOrderPage() {

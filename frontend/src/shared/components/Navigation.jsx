@@ -13,7 +13,7 @@ function ThemeButton({ theme, onToggle, compact = false }) {
             title={label}
             aria-pressed={theme === 'dark'}
         >
-            <span aria-hidden="true">{theme === 'dark' ? '\u2600' : '\u263e'}</span>
+            <NavigationIcon name={theme === 'dark' ? 'sun' : 'moon'} />
             {!compact && <span className="navigation__theme-label">{theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}</span>}
         </button>
     );
@@ -28,7 +28,7 @@ function InstallButton({ onInstall, compact = false }) {
             aria-label="Cài đặt VTP"
             title="Cài đặt VTP"
         >
-            <span aria-hidden="true">↓</span>
+            <NavigationIcon name="download" />
             {!compact && <span className="navigation__install-label">Cài đặt</span>}
         </button>
     );
@@ -40,6 +40,9 @@ function NavigationIcon({ name }) {
         inventory: <><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M9 5V3h6v2M8 11h8M8 15h5" /></>,
         admin: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" /><path d="m9 12 2 2 4-4" /></>,
         logout: <><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" /></>,
+        sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></>,
+        moon: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />,
+        download: <><path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></>,
     };
 
     return (

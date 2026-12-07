@@ -100,17 +100,21 @@
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: var(--space-5);
-    padding-block: clamp(var(--space-8), 10vh, var(--space-16));
-    border: 2px dashed var(--color-border);
-    border-radius: var(--radius-md);
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+    padding: clamp(var(--space-8), 10vh, var(--space-16)) var(--space-6);
+    border: 2px dashed var(--color-border-strong);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
     text-align: center;
-    transition: border-color 120ms ease, background-color 120ms ease;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .inventory-workspace--dragging {
     border-color: var(--color-primary);
-    background: var(--color-surface-hover);
+    background: var(--color-surface-selected);
+    box-shadow: var(--shadow-md);
 }
 
 .inventory-page__drop-hint,
@@ -130,11 +134,12 @@
     position: fixed;
     z-index: var(--z-index-overlay);
     left: 50%;
-    bottom: calc(12px + env(safe-area-inset-bottom) + var(--vtp-keyboard-inset, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom) + var(--vtp-keyboard-inset, 0px));
     width: min(calc(100vw - 32px), 520px);
     min-height: var(--control-height-prominent);
+    border-radius: 999px;
     transform: translateX(-50%);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-lg);
 }
 
 .inventory-page__create:hover:not(:disabled) {

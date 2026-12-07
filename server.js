@@ -96,13 +96,33 @@ function pruneGeneratedCodeHistory() {
             database,
             new Date(Date.now() - generatedCodeRetentionMs).toISOString(),
         );
+        database.prepare('DELETE FROM inventory_sessions WHERE expires_at <= ?').run(Date.now());
     } catch (error) {
         console.error('Không thể dọn lịch sử tạo mã quá hạn.', error);
     }
 }
 
+function pruneStaleAnonymousActivity() {
+    try {
+        const anonymousCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+        database.prepare('DELETE FROM anonymous_sessions WHERE last_seen_at < ?').run(anonymousCutoff);
+        database.prepare(`
+            DELETE FROM anonymous_users
+            WHERE last_seen_at < ?
+                AND NOT EXISTS (SELECT 1 FROM history h WHERE h.anonymous_user_id = anonymous_users.id)
+                AND NOT EXISTS (SELECT 1 FROM inventory_history ih WHERE ih.anonymous_user_id = anonymous_users.id)
+        `).run(anonymousCutoff);
+    } catch (error) {
+        console.error('Không thể dọn dữ liệu ẩn danh quá hạn.', error);
+    }
+}
+
 pruneGeneratedCodeHistory();
-setInterval(pruneGeneratedCodeHistory, 60 * 60 * 1000).unref();
+pruneStaleAnonymousActivity();
+setInterval(() => {
+    pruneGeneratedCodeHistory();
+    pruneStaleAnonymousActivity();
+}, 60 * 60 * 1000).unref();
 
 app.get('/healthz', (req, res) => {
     try {
@@ -325,6 +345,7 @@ function revokeInventorySessions(userId) {
 }
 
 function logSessionDebug(req, route) {
+    if (process.env.VTP_DEBUG_SESSION !== '1') return;
     const hasSessionCookie = (req.headers.cookie || '').split(';')
         .some(cookie => cookie.trim().startsWith('vtp.sid='));
     console.log(`[SESSION DEBUG] ${route} cookie=${hasSessionCookie} secure=${req.secure} proto=${req.get('X-Forwarded-Proto') || 'none'} sessionUser=${Boolean(req.session?.user)} NODE_ENV=${process.env.NODE_ENV || 'undefined'}`);

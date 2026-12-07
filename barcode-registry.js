@@ -174,19 +174,23 @@ function pruneExpiredHistory(database, cutoff) {
     const prune = database.transaction(expiry => {
         const history = database.prepare('DELETE FROM history WHERE created_at < ?').run(expiry);
         const inventory = database.prepare('DELETE FROM inventory_history WHERE created_at < ?').run(expiry);
-        const releasedAt = new Date().toISOString();
-        const released = database.prepare(`
-            UPDATE barcode_registry
-            SET status = 'released', released_at = ?
-            WHERE status IN ('legacy_unique', 'legacy_ambiguous', 'new')
-                AND NOT EXISTS (
-                    SELECT 1 FROM barcode_registry_history m WHERE m.barcode = barcode_registry.barcode
-                )
-                AND NOT EXISTS (
-                    SELECT 1 FROM history h WHERE h.barcode = barcode_registry.barcode COLLATE BINARY
-                )
-        `).run(releasedAt);
-        return { historyDeleted: history.changes, inventoryDeleted: inventory.changes, barcodesReleased: released.changes };
+        let barcodesReleased = 0;
+        if (history.changes > 0) {
+            const releasedAt = new Date().toISOString();
+            const released = database.prepare(`
+                UPDATE barcode_registry
+                SET status = 'released', released_at = ?
+                WHERE status IN ('legacy_unique', 'legacy_ambiguous', 'new')
+                    AND NOT EXISTS (
+                        SELECT 1 FROM barcode_registry_history m WHERE m.barcode = barcode_registry.barcode
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM history h WHERE h.barcode = barcode_registry.barcode COLLATE BINARY
+                    )
+            `).run(releasedAt);
+            barcodesReleased = released.changes;
+        }
+        return { historyDeleted: history.changes, inventoryDeleted: inventory.changes, barcodesReleased };
     });
 
     return prune.immediate(cutoff);
