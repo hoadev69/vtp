@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError, apiRequest } from '../../shared/api/client.js';
 import InputControl from '../../shared/components/InputControl.jsx';
+import { AppIcon, VtpLogo } from '../../shared/components/Icons.jsx';
 import './inventory.css';
 
 function getErrorMessage(error, fallback) {
@@ -223,36 +224,45 @@ export default function InventoryPage({ authUser, authStatus, onRetryAuth }) {
                 <p className="inventory-page__error" role="alert">Tài khoản hiện tại không có quyền sử dụng Kiểm kê.</p>
             )}
             {view === 'login' && (
-                <form className="inventory-login" onSubmit={submitLogin} aria-busy={isSubmitting}>
-                    {loginMessage && <p className="inventory-page__success" role="status">{loginMessage}</p>}
-                    <div className="inventory-login__field">
-                        <label htmlFor="inventory-username">Tên đăng nhập</label>
-                        <input
-                            autoComplete="username"
-                            id="inventory-username"
-                            maxLength="32"
-                            minLength="3"
-                            onChange={event => setLoginUsername(event.target.value)}
-                            required
-                            value={loginUsername}
-                        />
+                <div className="inventory-login-card">
+                    <div className="inventory-login-card__brand">
+                        <VtpLogo />
+                        <span className="inventory-login-card__badge">
+                            <AppIcon name="inventory" size={13} />
+                            <span>Kiểm kê</span>
+                        </span>
                     </div>
-                    <div className="inventory-login__field">
-                        <label htmlFor="inventory-password">Mật khẩu</label>
-                        <InputControl
-                            autoComplete="current-password"
-                            id="inventory-password"
-                            onChange={event => setPassword(event.target.value)}
-                            required
-                            type="password"
-                            value={password}
-                        />
-                    </div>
-                    {loginError && <p className="inventory-page__error" role="alert">{loginError}</p>}
-                    <button className="inventory-page__primary" disabled={isSubmitting} type="submit">
-                        {isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
-                    </button>
-                </form>
+                    <form className="inventory-login" onSubmit={submitLogin} aria-busy={isSubmitting}>
+                        {loginMessage && <p className="inventory-page__success" role="status">{loginMessage}</p>}
+                        <div className="inventory-login__field">
+                            <label htmlFor="inventory-username">Tên đăng nhập</label>
+                            <input
+                                autoComplete="username"
+                                id="inventory-username"
+                                maxLength="32"
+                                minLength="3"
+                                onChange={event => setLoginUsername(event.target.value)}
+                                required
+                                value={loginUsername}
+                            />
+                        </div>
+                        <div className="inventory-login__field">
+                            <label htmlFor="inventory-password">Mật khẩu</label>
+                            <InputControl
+                                autoComplete="current-password"
+                                id="inventory-password"
+                                onChange={event => setPassword(event.target.value)}
+                                required
+                                type="password"
+                                value={password}
+                            />
+                        </div>
+                        {loginError && <p className="inventory-page__error" role="alert">{loginError}</p>}
+                        <button className="inventory-page__primary" disabled={isSubmitting} type="submit">
+                            {isSubmitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+                        </button>
+                    </form>
+                </div>
             )}
             {isAuthenticated && (
                 <div
@@ -273,6 +283,9 @@ export default function InventoryPage({ authUser, authStatus, onRetryAuth }) {
                     onDrop={handleDrop}
                 >
                     {pageError && <p className="inventory-page__error" role="alert">{pageError}</p>}
+                    <span className="inventory-workspace__icon" aria-hidden="true">
+                        <AppIcon name="uploadCloud" size={28} />
+                    </span>
                     {!qrResult && <p className="inventory-page__state" role="status">Chưa có mã QR mới trong phiên này.</p>}
                     <p className="inventory-page__drop-hint">
                         {isDragging ? 'Có thể thả mã vận đơn vào đây' : 'Kéo mã vận đơn vào đây để tạo QR'}
@@ -286,7 +299,10 @@ export default function InventoryPage({ authUser, authStatus, onRetryAuth }) {
                     disabled={isCreating}
                     onClick={createQrFromClipboard}
                     type="button"
-                >{isCreating ? 'Đang tạo mã...' : 'Lấy mã từ clipboard'}</button>,
+                >
+                    <AppIcon name="clipboard" size={16} />
+                    <span>{isCreating ? 'Đang tạo mã...' : 'Lấy mã từ clipboard'}</span>
+                </button>,
                 document.body,
             )}
 

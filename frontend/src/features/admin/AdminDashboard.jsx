@@ -1,32 +1,35 @@
-import React from 'react';
+import React, { useState } from 'react';
 import OrderManagementPage from './OrderManagementPage.jsx';
 import AccountManagement from './AccountManagement.jsx';
 import AddressManagement from './AddressManagement.jsx';
 import FormFieldManagement from './FormFieldManagement.jsx';
 import IpManagement from './IpManagement.jsx';
-import { useState } from 'react';
+import { AppIcon } from '../../shared/components/Icons.jsx';
 
 export default function AdminDashboard({ onSessionExpired, user }) {
     const [section, setSection] = useState('overview');
     const sections = [
-        ['overview', 'Tổng quan'],
-        ['accounts', 'Tài khoản'],
-        ['addresses', 'Địa chỉ'],
-        ['fields', 'Trường nhập'],
-        ['ips', 'IP truy cập'],
+        ['overview', 'Tổng quan', 'overview'],
+        ['accounts', 'Tài khoản', 'accounts'],
+        ['addresses', 'Địa chỉ', 'addresses'],
+        ['fields', 'Trường nhập', 'fields'],
+        ['ips', 'IP truy cập', 'ips'],
     ];
 
     return (
         <div className="admin-dashboard-shell">
             <nav className="admin-management-nav" aria-label="Chức năng quản trị">
-                {sections.map(([id, label]) => (
+                {sections.map(([id, label, icon]) => (
                     <button
                         aria-current={section === id ? 'page' : undefined}
                         className={section === id ? 'is-active' : ''}
                         key={id}
                         onClick={() => setSection(id)}
                         type="button"
-                    >{label}</button>
+                    >
+                        <AppIcon name={icon} size={15} />
+                        <span>{label}</span>
+                    </button>
                 ))}
             </nav>
             {section === 'overview' && <OrderManagementPage onSessionExpired={onSessionExpired} />}

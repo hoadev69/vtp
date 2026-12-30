@@ -4,6 +4,7 @@ import InputControl from '../../shared/components/InputControl.jsx';
 import ConfirmationDialog from '../../shared/components/ConfirmationDialog.jsx';
 import { useAppNavigation } from '../../shared/NavigationContext.jsx';
 import OrderDetailDialog from './OrderDetailDialog.jsx';
+import { AppIcon } from '../../shared/components/Icons.jsx';
 import { getAdminErrorMessage } from './adminManagementUtils.js';
 
 function formatDate(value) {
@@ -112,10 +113,34 @@ export default function OrderManagementPage({ onSessionExpired }) {
         <section className="admin-dashboard" aria-labelledby="admin-dashboard-title">
             <header className="admin-dashboard__topline"><div><p className="admin-eyebrow">THEO DÕI HOẠT ĐỘNG</p><h1 id="admin-dashboard-title">Tổng quan hệ thống</h1></div></header>
             <div className="admin-metrics" aria-label="Thống kê hệ thống">
-                <article className="admin-metric"><span>Đơn phù hợp</span><strong>{result ? Number(result.total).toLocaleString('vi-VN') : '—'}</strong></article>
-                <article className="admin-metric"><span>Tổng lượt tạo mã</span><strong>{result ? Number(result.generatedCodeTotal).toLocaleString('vi-VN') : '—'}</strong></article>
-                <article className="admin-metric"><span>Địa chỉ IP</span><strong>{ipSummary ? ipSummary.length.toLocaleString('vi-VN') : '—'}</strong></article>
-                <article className="admin-metric admin-metric--blocked"><span>IP đang chặn</span><strong>{blockedCount == null ? '—' : blockedCount.toLocaleString('vi-VN')}</strong></article>
+                <article className="admin-metric">
+                    <div className="admin-metric__header">
+                        <span>Đơn phù hợp</span>
+                        <span className="admin-metric__icon" aria-hidden="true"><AppIcon name="orders" size={16} /></span>
+                    </div>
+                    <strong>{result ? Number(result.total).toLocaleString('vi-VN') : '—'}</strong>
+                </article>
+                <article className="admin-metric">
+                    <div className="admin-metric__header">
+                        <span>Tổng lượt tạo mã</span>
+                        <span className="admin-metric__icon" aria-hidden="true"><AppIcon name="barcode" size={16} /></span>
+                    </div>
+                    <strong>{result ? Number(result.generatedCodeTotal).toLocaleString('vi-VN') : '—'}</strong>
+                </article>
+                <article className="admin-metric">
+                    <div className="admin-metric__header">
+                        <span>Địa chỉ IP</span>
+                        <span className="admin-metric__icon" aria-hidden="true"><AppIcon name="network" size={16} /></span>
+                    </div>
+                    <strong>{ipSummary ? ipSummary.length.toLocaleString('vi-VN') : '—'}</strong>
+                </article>
+                <article className="admin-metric admin-metric--blocked">
+                    <div className="admin-metric__header">
+                        <span>IP đang chặn</span>
+                        <span className="admin-metric__icon admin-metric__icon--warning" aria-hidden="true"><AppIcon name="blocked" size={16} /></span>
+                    </div>
+                    <strong>{blockedCount == null ? '—' : blockedCount.toLocaleString('vi-VN')}</strong>
+                </article>
             </div>
             {summaryError && <p className="admin-message admin-message--error" role="alert">{summaryError}</p>}
             {result?.barcodeResolution?.status === 'ambiguous' && (

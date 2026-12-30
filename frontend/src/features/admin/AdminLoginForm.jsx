@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import InputControl from '../../shared/components/InputControl.jsx';
+import { AppIcon, VtpLogo } from '../../shared/components/Icons.jsx';
 
 export default function AdminLoginForm({ onLogin, error, isSubmitting }) {
     const [username, setUsername] = useState('');
@@ -12,6 +13,13 @@ export default function AdminLoginForm({ onLogin, error, isSubmitting }) {
 
     return (
         <section className="admin-login" aria-labelledby="admin-login-title">
+            <div className="admin-login__brand">
+                <VtpLogo />
+                <span className="admin-login__badge">
+                    <AppIcon name="lock" size={13} />
+                    <span>Quản trị</span>
+                </span>
+            </div>
             <p className="admin-eyebrow">VTP · KHU VỰC QUẢN TRỊ</p>
             <h1 id="admin-login-title">Đăng nhập quản trị</h1>
             <form className="admin-login__form" onSubmit={submit} aria-busy={isSubmitting}>

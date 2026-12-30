@@ -141,8 +141,8 @@ test('VTP system acceptance integrates React, Express, registry, Admin, Inventor
         assert.equal(await resultLabel.getAttribute('width'), '105mm');
         assert.equal(await resultLabel.getAttribute('height'), '74mm');
         assert.equal(await resultLabel.locator('title').first().textContent(), 'Tem vận chuyển P97-ORDER-001');
-        assert.ok((await resultLabel.locator('image').nth(1).getAttribute('href')).includes('/api/barcode?text=P97-ORDER-001'));
-        assert.ok((await resultLabel.locator('image').nth(2).getAttribute('href')).includes('/api/qrcode?text=P97-ORDER-001'));
+        assert.ok((await resultLabel.locator('image[aria-label="Mã vạch"]').getAttribute('href')).includes('/api/barcode?text=P97-ORDER-001'));
+        assert.ok((await resultLabel.locator('image[aria-label="Mã QR"]').getAttribute('href')).includes('/api/qrcode?text=P97-ORDER-001'));
         await page.waitForFunction(() => {
             const images = Array.from(document.querySelectorAll('.result-label-svg image'));
             return images.some(image => image.getAttribute('href')?.startsWith('/api/barcode?'))

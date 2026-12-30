@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppIcon } from '../../shared/components/Icons.jsx';
 
 function formatDistrict(district) {
     const prefix = district.kind === 'city' ? 'TP.' : 'H.';
@@ -21,7 +22,11 @@ export default function AddressSelector({
 
     return (
         <fieldset className="order-fieldset order-address">
-            <legend className="order-section-title">Địa chỉ nhận hàng</legend>
+            <legend className="sr-only">Địa chỉ nhận hàng</legend>
+            <div className="order-section-header" aria-hidden="true">
+                <AppIcon name="mapPin" size={16} />
+                <span>Địa chỉ nhận hàng</span>
+            </div>
             <div className="order-address__grid">
                 <div className="order-field">
                     <label className="order-label" htmlFor="huyen0">Thành phố/Huyện</label>

@@ -1,33 +1,37 @@
 .order-page {
-    width: min(100%, 760px);
+    width: min(100%, 740px);
     margin-inline: auto;
 }
 
 .order-page__heading {
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-4);
 }
 
 .order-page__eyebrow {
-    margin: 0 0 var(--space-2);
+    margin: 0 0 4px;
     color: var(--color-primary-text);
-    font-size: var(--font-size-helper);
-    font-weight: 800;
+    font-size: var(--font-size-caption);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .order-page__heading h1 {
     margin: 0;
     color: var(--color-text);
     font-size: var(--font-size-page-title);
-    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
 }
 
 .order-surface {
     min-width: 0;
-    padding: clamp(20px, 3.5vw, 32px);
+    padding: clamp(18px, 2.8vw, 24px);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
     background: var(--color-surface);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-sm);
 }
 
 .order-loading {
@@ -49,7 +53,7 @@
 }
 
 .order-skeleton {
-    min-height: 68px;
+    min-height: 60px;
     border-radius: var(--radius-sm);
     background: linear-gradient(100deg, var(--color-surface-secondary) 25%, var(--color-surface-hover) 42%, var(--color-surface-secondary) 62%);
     background-size: 220% 100%;
@@ -66,7 +70,7 @@
 
 .order-form {
     display: grid;
-    gap: var(--space-5);
+    gap: var(--space-4);
     min-width: 0;
 }
 
@@ -74,32 +78,46 @@
     min-width: 0;
     margin: 0;
     padding: var(--space-4);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
     background: var(--color-surface-secondary);
 }
 
-.order-section-title {
-    padding-inline: var(--space-2);
-    margin-bottom: var(--space-2);
+.order-section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border-subtle);
     color: var(--color-text);
     font-size: var(--font-size-body-small);
-    font-weight: 750;
-    letter-spacing: 0.01em;
+    font-weight: 650;
+}
+
+.order-section-header .app-icon {
+    color: var(--color-primary);
+}
+
+.order-barcode-panel {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-secondary);
 }
 
 .order-address__grid,
 .order-dynamic-fields__grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
+    gap: var(--space-3);
 }
 
 .order-field {
     display: grid;
     align-content: start;
     min-width: 0;
-    gap: var(--space-2);
+    gap: 6px;
 }
 
 .order-field--full {
@@ -107,16 +125,29 @@
 }
 
 .order-label {
-    color: var(--color-text);
+    color: var(--color-text-secondary);
     font-size: var(--font-size-label);
+    font-weight: 600;
+}
+
+.order-label--with-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--color-text);
+    font-size: var(--font-size-body-small);
     font-weight: 650;
+}
+
+.order-label--with-icon .app-icon {
+    color: var(--color-primary);
 }
 
 .order-control {
     display: block;
     width: 100%;
     min-width: 0;
-    min-height: 48px;
+    min-height: 42px;
     padding: 0 var(--space-3);
     border: 1px solid var(--color-border-control);
     border-radius: var(--radius-sm);
@@ -126,13 +157,20 @@
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
 }
 
+.order-control--mono {
+    font-family: var(--font-family-mono);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
 .order-control:hover {
     border-color: var(--color-border-hover);
 }
 
 .order-control:focus-visible {
+    outline: none;
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus-ring) 22%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus-ring) 18%, transparent);
 }
 
 .order-control::placeholder {
@@ -141,23 +179,25 @@
 }
 
 .order-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     width: 100%;
-    min-height: var(--control-height-prominent);
+    min-height: 46px;
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--color-primary);
     border-radius: var(--radius-md);
     background: var(--color-primary);
     color: var(--color-on-primary);
-    font: 700 var(--font-size-button)/1.25 var(--font-family-sans);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary) 24%, transparent);
+    font: 650 var(--font-size-button)/1.25 var(--font-family-sans);
     cursor: pointer;
-    transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .order-submit:hover:not(:disabled) {
     border-color: var(--color-primary-hover);
     background: var(--color-primary-hover);
-    box-shadow: 0 6px 16px color-mix(in srgb, var(--color-primary) 30%, transparent);
 }
 
 .order-submit:active:not(:disabled) {
@@ -176,8 +216,7 @@
 .order-error {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--color-border);
-    border-inline-start: 3px solid var(--color-danger);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-border));
     border-radius: var(--radius-sm);
     background: var(--color-surface-danger);
     color: var(--color-danger);
@@ -205,11 +244,11 @@
 
 @media (max-width: 760px) {
     .order-page__heading {
-        margin-bottom: var(--space-4);
+        margin-bottom: var(--space-3);
     }
 
     .order-page__heading h1 {
-        font-size: 1.5rem;
+        font-size: 1.375rem;
     }
 
     .order-surface {
@@ -217,23 +256,20 @@
         border-radius: var(--radius-lg);
     }
 
-    .order-fieldset {
+    .order-fieldset,
+    .order-barcode-panel {
         padding: var(--space-3);
-    }
-
-    .order-form {
-        gap: var(--space-5);
     }
 
     .order-address__grid,
     .order-dynamic-fields__grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-4);
+        gap: var(--space-3);
     }
 
     .order-control {
-        min-height: 52px;
-        padding-inline: var(--space-4);
+        min-height: 48px;
+        padding-inline: var(--space-3);
         font-size: 16px;
     }
 
@@ -241,8 +277,8 @@
         position: sticky;
         bottom: calc(84px + env(safe-area-inset-bottom));
         z-index: 1;
-        min-height: 54px;
-        box-shadow: var(--shadow-sm);
+        min-height: 50px;
+        box-shadow: var(--shadow-md);
     }
 }
 
