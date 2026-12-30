@@ -20,6 +20,7 @@ const port = process.env.PORT || 3001;
 const adminUsername = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
 const adminPassword = process.env.ADMIN_PASSWORD || '';
 const sessionSecret = process.env.SESSION_SECRET || '';
+const sessionTtlMs = 7 * 24 * 60 * 60 * 1000;
 const maxTextLength = 512;
 const generatedCodeRetentionMs = 3 * 24 * 60 * 60 * 1000;
 const trustProxyHops = Math.max(0, Number.parseInt(process.env.TRUST_PROXY_HOPS, 10) || 0);
@@ -59,12 +60,13 @@ app.use(session({
     secret: sessionSecret,
     store: sessionStore,
     resave: false,
+    rolling: true,
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
         sameSite: 'lax',
         secure: process.env.NODE_ENV === 'production',
-        maxAge: 8 * 60 * 60 * 1000,
+        maxAge: sessionTtlMs,
     },
 }));
 const loginRateLimit = rateLimit({
@@ -333,6 +335,22 @@ function requireAdmin(req, res, next) {
     next();
 }
 
+function refreshInventorySession(req, res) {
+    if (!req.inventorySessionHash) return;
+    const token = readCookie(req, 'vtp.kiemke.sid');
+    if (!token) return;
+    const expiresAt = Date.now() + sessionTtlMs;
+    database.prepare('UPDATE inventory_sessions SET expires_at = ? WHERE token_hash = ?')
+        .run(expiresAt, req.inventorySessionHash);
+    res.cookie('vtp.kiemke.sid', token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: sessionTtlMs,
+        path: '/',
+    });
+}
+
 async function requireInventoryUser(req, res, next) {
     const hasSessionIdentity = Boolean(req.session?.user);
     const user = getInventoryUser(req);
@@ -346,6 +364,7 @@ async function requireInventoryUser(req, res, next) {
             return next(error);
         }
     }
+    refreshInventorySession(req, res);
     next();
 }
 
@@ -541,7 +560,7 @@ app.post('/api/kiemke/login', blockIfIpBlocked, inventoryLoginRateLimit, async (
     if (user.role === 'operator') {
         token = randomBytes(32).toString('base64url');
         tokenHash = hashInventorySessionToken(token);
-        const expiresAt = Date.now() + 8 * 60 * 60 * 1000;
+        const expiresAt = Date.now() + sessionTtlMs;
         database.prepare(`
             INSERT INTO inventory_sessions (token_hash, user_id, expires_at, created_at)
             VALUES (?, ?, ?, ?)
@@ -558,7 +577,7 @@ app.post('/api/kiemke/login', blockIfIpBlocked, inventoryLoginRateLimit, async (
             httpOnly: true,
             sameSite: 'lax',
             secure: process.env.NODE_ENV === 'production',
-            maxAge: 8 * 60 * 60 * 1000,
+            maxAge: sessionTtlMs,
             path: '/',
         });
     }
