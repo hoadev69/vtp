@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import Navigation from './Navigation.jsx';
+import HoaSpaceSidebar from './HoaSpaceSidebar.jsx';
 import PageContainer from './PageContainer.jsx';
 import { useAppNavigation } from '../NavigationContext.jsx';
 import { ApiError, apiRequest } from '../api/client.js';
@@ -12,7 +12,7 @@ function getInitialTheme() {
     }
 }
 
-export default function AppShell({ children, currentPath }) {
+export default function AppShell({ children, currentPath, currentSearch = '', isFullBleed = false }) {
     const navigate = useAppNavigation();
     const [theme, setTheme] = useState(getInitialTheme);
     const [isOnline, setIsOnline] = useState(() => navigator.onLine);
@@ -163,8 +163,8 @@ export default function AppShell({ children, currentPath }) {
     }
 
     return (
-        <div className="app-shell">
-            <Navigation
+        <div className="app-shell hs-shell">
+            <HoaSpaceSidebar
                 theme={theme}
                 onThemeToggle={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}
                 canInstall={Boolean(installPrompt) && !isStandalone}
@@ -172,26 +172,35 @@ export default function AppShell({ children, currentPath }) {
                 authUser={authUser}
                 authStatus={authStatus}
                 currentPath={currentPath}
+                currentSearch={currentSearch}
                 onLogout={logout}
                 isLoggingOut={isLoggingOut}
                 logoutError={logoutError}
             />
-            {!isOnline && (
-                <aside className="app-notice app-notice--offline" role="status" aria-live="polite">
-                    Đang offline. Chỉ giao diện ứng dụng đã lưu khả dụng; chức năng cần máy chủ sẽ không hoạt động.
-                </aside>
-            )}
-            {updateAvailable && isOnline && (
-                <aside className="app-notice app-notice--update" role="status" aria-live="polite">
-                    <span>Đã có phiên bản VTP mới.</span>
-                    <button type="button" onClick={reloadForUpdate}>Tải phiên bản mới</button>
-                </aside>
-            )}
-            <main className="app-shell__main" id="app-main">
-                <PageContainer>
-                    {typeof children === 'function' ? children({ authUser, authStatus, retryAuth }) : children}
-                </PageContainer>
-            </main>
+            <div className="hs-shell__body">
+                {!isOnline && (
+                    <aside className="app-notice app-notice--offline" role="status" aria-live="polite">
+                        Đang offline. Chỉ giao diện ứng dụng đã lưu khả dụng; chức năng cần máy chủ sẽ không hoạt động.
+                    </aside>
+                )}
+                {updateAvailable && isOnline && (
+                    <aside className="app-notice app-notice--update" role="status" aria-live="polite">
+                        <span>Đã có phiên bản VTP mới.</span>
+                        <button type="button" onClick={reloadForUpdate}>Tải phiên bản mới</button>
+                    </aside>
+                )}
+                {isFullBleed ? (
+                    <main className="hs-shell__main hs-shell__main--fullbleed" id="app-main">
+                        {typeof children === 'function' ? children({ authUser, authStatus, retryAuth }) : children}
+                    </main>
+                ) : (
+                    <main className="app-shell__main" id="app-main">
+                        <PageContainer>
+                            {typeof children === 'function' ? children({ authUser, authStatus, retryAuth }) : children}
+                        </PageContainer>
+                    </main>
+                )}
+            </div>
         </div>
     );
 }

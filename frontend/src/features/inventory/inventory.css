@@ -207,7 +207,7 @@
 
 @media (max-width: 760px) {
     .inventory-page__create {
-        bottom: calc(100px + env(safe-area-inset-bottom) + var(--vtp-keyboard-inset, 0px));
+        bottom: calc(16px + env(safe-area-inset-bottom) + var(--vtp-keyboard-inset, 0px));
     }
 }
 

@@ -214,7 +214,7 @@ test('VTP system acceptance integrates React, Express, registry, Admin, Inventor
         assert.equal(database.prepare("SELECT COUNT(*) AS count FROM history WHERE barcode='LEGACY-AMBIG-97'").get().count, 2);
 
         await page.goto(`${origin}/admin`);
-        await page.getByRole('button', { name: 'IP truy cập' }).click();
+        await page.locator('.hs-sidebar--desktop').getByRole('link', { name: 'IP truy cập' }).click();
         await page.getByRole('heading', { name: 'IP truy cập' }).waitFor();
         const ipRow = page.locator('.admin-management-table tbody tr').filter({ hasText: '203.0.113.97' });
         await ipRow.waitFor();
@@ -243,7 +243,7 @@ test('VTP system acceptance integrates React, Express, registry, Admin, Inventor
         assert.equal(blockedIp?.label, 'Nhóm giao nhận');
         await page.getByText('Nhóm giao nhận', { exact: true }).waitFor();
 
-        await page.getByRole('button', { name: 'Trường nhập' }).click();
+        await page.locator('.hs-sidebar--desktop').getByRole('link', { name: 'Trường nhập' }).click();
         await page.getByRole('heading', { name: 'Trường nhập liệu' }).waitFor();
         const fieldInput = page.locator('.admin-fields-table input[aria-label="Nhãn nhapTen"]');
         assert.equal(await fieldInput.count(), 0);
@@ -262,7 +262,7 @@ test('VTP system acceptance integrates React, Express, registry, Admin, Inventor
         await page.locator('.admin-mini-toolbar').getByRole('button', { name: 'Lưu thay đổi' }).click();
         await page.getByText(`Đã lưu 1 trường nhập.`, { exact: true }).waitFor();
 
-        await page.getByRole('button', { name: 'Địa chỉ' }).click();
+        await page.locator('.hs-sidebar--desktop').getByRole('link', { name: 'Địa chỉ' }).click();
         await page.getByRole('heading', { name: 'Địa bàn' }).waitFor();
         await page.locator('.admin-mini-toolbar').getByRole('button', { name: 'Thêm địa bàn' }).click();
         let addressDialog = page.getByRole('dialog', { name: 'Thêm địa bàn' });
@@ -390,7 +390,7 @@ test('VTP system acceptance integrates React, Express, registry, Admin, Inventor
         assert.equal(database.prepare("SELECT COUNT(*) AS count FROM inventory_history WHERE waybill='INV-P97-DOUBLE' AND creator_username='phase97.operator'").get().count, 1);
 
         await page.goto(`${origin}/admin`);
-        await page.getByRole('button', { name: 'Tài khoản' }).click();
+        await page.locator('.hs-sidebar--desktop').getByRole('link', { name: 'Tài khoản' }).click();
         await page.getByRole('heading', { name: 'Tài khoản' }).waitFor();
         const operatorRow = page.locator('.admin-account-table tbody tr').filter({ hasText: 'phase97.operator' });
         await operatorRow.waitFor();

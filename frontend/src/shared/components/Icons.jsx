@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export function VtpLogo({ compact = false, className = '' }) {
+    const gradId = `vtp-logo-grad-${useId().replace(/:/g, '')}`;
     return (
         <span className={`vtp-logo${compact ? ' vtp-logo--compact' : ''}${className ? ` ${className}` : ''}`}>
             <svg
@@ -11,12 +12,12 @@ export function VtpLogo({ compact = false, className = '' }) {
                 xmlns="http://www.w3.org/2000/svg"
             >
                 <defs>
-                    <linearGradient id="vtp-logo-grad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                    <linearGradient id={gradId} x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
                         <stop offset="0%" stopColor="#ef4444" />
                         <stop offset="100%" stopColor="#b42318" />
                     </linearGradient>
                 </defs>
-                <rect x="1" y="1" width="30" height="30" rx="8" fill="url(#vtp-logo-grad)" />
+                <rect x="1" y="1" width="30" height="30" rx="8" fill={`url(#${gradId})`} />
                 <path
                     d="M8.5 11.25 16 7l7.5 4.25v9.5L16 25l-7.5-4.25v-9.5Z"
                     stroke="rgba(255,255,255,0.28)"
@@ -237,7 +238,60 @@ const ICONS = {
             <path d="m21 21-4.3-4.3" />
         </>
     ),
+
+    // HOA SPACE Shell
+    messageSquare: (
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    ),
+    chevronRight: (
+        <path d="m9 18 6-6-6-6" />
+    ),
+    menu: (
+        <>
+            <line x1="4" x2="20" y1="6" y2="6" />
+            <line x1="4" x2="20" y1="12" y2="12" />
+            <line x1="4" x2="20" y1="18" y2="18" />
+        </>
+    ),
+    x: (
+        <>
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+        </>
+    ),
+    layers: (
+        <>
+            <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" />
+            <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
+            <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
+        </>
+    ),
 };
+
+export function HoaSpaceLogo({ className = '' }) {
+    const gradId = `hs-logo-grad-${useId().replace(/:/g, '')}`;
+    return (
+        <span className={`hs-logo${className ? ` ${className}` : ''}`}>
+            <svg
+                aria-hidden="true"
+                className="hs-logo__mark"
+                fill="none"
+                viewBox="0 0 32 32"
+                xmlns="http://www.w3.org/2000/svg"
+            >
+                <defs>
+                    <linearGradient id={gradId} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stopColor="#2563eb" />
+                        <stop offset="100%" stopColor="#4f46e5" />
+                    </linearGradient>
+                </defs>
+                <rect x="1" y="1" width="30" height="30" rx="8" fill={`url(#${gradId})`} />
+                <path d="M10 10v12M22 10v12M10 16h12" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="hs-logo__wordmark">HOA SPACE</span>
+        </span>
+    );
+}
 
 export function AppIcon({ name, className = '', size = 18 }) {
     const content = ICONS[name];

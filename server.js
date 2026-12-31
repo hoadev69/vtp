@@ -438,7 +438,10 @@ function parseFieldValues(value) {
 
 const frontendDistPath = path.join(__dirname, 'frontend', 'dist');
 const frontendIndexPath = path.join(frontendDistPath, 'index.html');
+const fakeImasagePublicPath = path.join(__dirname, 'fake-imasage', 'public');
 app.use(express.static(frontendDistPath, { index: false }));
+app.get('/apps/fake-imasage', (req, res) => res.redirect('/apps/fake-imasage/'));
+app.use('/apps/fake-imasage', express.static(fakeImasagePublicPath, { index: 'index.html' }));
 
 function sendFrontendApp(req, res, next) {
     const entrypoint = process.env.NODE_ENV === 'production'
@@ -448,6 +451,12 @@ function sendFrontendApp(req, res, next) {
         if (error) next(error);
     });
 }
+
+app.get('/fake-imasage', (req, res) => {
+    sendFrontendApp(req, res, error => {
+        if (error) res.status(error.statusCode || 500).end();
+    });
+});
 
 app.get('/login', (req, res) => res.redirect('/admin'));
 

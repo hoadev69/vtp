@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f6f6f8">
+    <meta name="description" content="Kết quả hội thoại đã dựng.">
+    <title>Kết quả | Messages Studio</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./thread.js" defer></script>
+    <script src="./result.js" defer></script>
+  </head>
+  <body class="result-page">
+    <main class="result-layout">
+      <header class="result-toolbar">
+        <a href="./index.html" aria-label="Quay lại chỉnh sửa"><span aria-hidden="true">←</span> Chỉnh sửa</a>
+        <h1>Kết quả</h1>
+      </header>
+      <section class="result-stage" aria-label="Hội thoại đã tạo">
+        <div class="result-empty" id="result-empty" hidden>
+          <h2>Chưa có hội thoại</h2>
+          <p>Hãy quay lại trình chỉnh sửa để tạo bản xem trước.</p>
+          <a href="./index.html">Quay lại chỉnh sửa</a>
+        </div>
+        <section class="conversation result-view" id="result-conversation" data-wallpaper="light" data-service="sms" aria-label="Bản xem trước kết quả" hidden>
+          <div class="status-bar" aria-label="Thanh trạng thái">
+            <span class="status-time" id="result-time">09:41</span>
+            <div class="status-icons" aria-hidden="true">
+              <span class="signal-icon" id="result-signal" data-level="4"><i></i><i></i><i></i><i></i></span>
+              <svg class="wifi-icon" viewBox="0 0 16 12"><path class="wifi-arc" d="M1.3 4.4a9.8 9.8 0 0 1 13.4 0M3.7 6.9a6.3 6.3 0 0 1 8.6 0" /><path class="wifi-dot" d="M8 11.4 5.9 9.3a3 3 0 0 1 4.2 0Z" /></svg>
+              <span class="battery" id="result-battery-icon"><span class="battery-level" id="result-battery-level"></span><span class="battery-percentage" id="result-battery-percentage">86</span></span>
+            </div>
+          </div>
+          <header class="chat-header">
+            <span class="back-button" aria-hidden="true">
+              <svg viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" /></svg>
+              <b class="unread-badge" id="result-unread">12</b>
+            </span>
+            <div class="contact">
+              <span class="avatar" role="img" aria-label="Ảnh đại diện mặc định"></span>
+              <span class="contact-name"><span id="result-name">+84 91 2345678</span><svg class="contact-chevron" viewBox="0 0 7 12" aria-hidden="true"><path d="m1.5 1.5 4 4.5-4 4.5" /></svg></span>
+            </div>
+          </header>
+          <div class="thread-meta"><span id="result-service-label">Tin nhắn văn bản • SMS</span></div>
+          <section class="messages" id="result-messages" aria-label="Tin nhắn"></section>
+          <div class="composer result-composer" aria-hidden="true">
+            <span class="add-button"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14" /></svg></span>
+            <span class="composer-field">
+              <span class="composer-placeholder" id="result-placeholder">Tin nhắn văn bản • SMS</span>
+              <svg class="dictation-icon" viewBox="0 0 20 20"><path d="M2.5 8.5v3M6 6v8M9.5 3.5v13M13 6.5v7M16.5 8.5v3" /></svg>
+            </span>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

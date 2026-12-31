@@ -10,7 +10,7 @@ function publishAuthChange(role, username = '') {
     }));
 }
 
-export default function AdminPage({ authUser, authStatus, onRetryAuth }) {
+export default function AdminPage({ authUser, authStatus, onRetryAuth, search = '' }) {
     const [authError, setAuthError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [loginForbidden, setLoginForbidden] = useState(false);
@@ -65,7 +65,7 @@ export default function AdminPage({ authUser, authStatus, onRetryAuth }) {
             <button className="admin-primary-button" onClick={onRetryAuth} type="button">Thử lại</button>
         </section>
     );
-    else content = <AdminDashboard onSessionExpired={handleSessionExpired} user={authUser} />;
+    else content = <AdminDashboard onSessionExpired={handleSessionExpired} search={search} user={authUser} />;
 
     return (
         <div className="admin-page">

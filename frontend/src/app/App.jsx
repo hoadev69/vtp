@@ -5,7 +5,9 @@ import AdminPage from '../features/admin/AdminPage.jsx';
 import InventoryPage from '../features/inventory/InventoryPage.jsx';
 import PublicOrderPage from '../features/orders/PublicOrderPage.jsx';
 import OrderResultPage from '../features/orders/OrderResultPage.jsx';
+import FakeImasagePage from '../features/fake-imasage/FakeImasagePage.jsx';
 import '../styles/app-shell.css';
+import '../styles/hoa-space-shell.css';
 import '../features/orders/order.css';
 import '../features/orders/result.css';
 import '../features/admin/admin.css';
@@ -46,6 +48,7 @@ export default function App() {
     const isAdminPage = path.endsWith('/admin');
     const isInventoryPage = path.endsWith('/kiemke');
     const isResultPage = path.endsWith('/ketqua.html');
+    const isFakeImasagePage = path === '/fake-imasage' || path.startsWith('/fake-imasage/');
     const navigate = useCallback(destination => {
         const nextUrl = new URL(destination, window.location.href);
         if (nextUrl.origin !== window.location.origin) {
@@ -89,10 +92,18 @@ export default function App() {
 
     return (
         <NavigationContext.Provider value={navigate}>
-            <AppShell currentPath={path}>
+            <AppShell currentPath={path} currentSearch={location.search} isFullBleed={isFakeImasagePage}>
                 {({ authUser, authStatus, retryAuth }) => {
+                    if (isFakeImasagePage) {
+                        return (
+                            <PageErrorBoundary key="fake-imasage">
+                                <FakeImasagePage />
+                            </PageErrorBoundary>
+                        );
+                    }
+
                     const page = isAdminPage
-                        ? <AdminPage authUser={authUser} authStatus={authStatus} onRetryAuth={retryAuth} />
+                        ? <AdminPage authUser={authUser} authStatus={authStatus} onRetryAuth={retryAuth} search={location.search} />
                         : isInventoryPage
                             ? <InventoryPage authUser={authUser} authStatus={authStatus} onRetryAuth={retryAuth} />
                             : isResultPage ? <OrderResultPage /> : <PublicOrderPage />;

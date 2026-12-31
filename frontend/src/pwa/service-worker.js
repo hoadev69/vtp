@@ -6,6 +6,7 @@ const APP_INDEX_PATH = __APP_INDEX_PATH__;
 const APP_RESULT_PATH = __APP_RESULT_PATH__;
 const APP_ADMIN_PATH = __APP_ADMIN_PATH__;
 const APP_INVENTORY_PATH = __APP_INVENTORY_PATH__;
+const APP_FAKE_IMASAGE_PATH = __APP_FAKE_IMASAGE_PATH__;
 
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
@@ -36,14 +37,17 @@ self.addEventListener('fetch', event => {
     const requestUrl = new URL(request.url);
     if (requestUrl.origin !== self.location.origin
         || requestUrl.pathname === '/api'
-        || requestUrl.pathname.startsWith('/api/')) return;
+        || requestUrl.pathname.startsWith('/api/')
+        || requestUrl.pathname === '/apps/fake-imasage'
+        || requestUrl.pathname.startsWith('/apps/fake-imasage/')) return;
 
     if (request.mode === 'navigate') {
         if (requestUrl.pathname !== APP_ROOT_PATH
             && requestUrl.pathname !== APP_INDEX_PATH
             && requestUrl.pathname !== APP_RESULT_PATH
             && requestUrl.pathname !== APP_ADMIN_PATH
-            && requestUrl.pathname !== APP_INVENTORY_PATH) return;
+            && requestUrl.pathname !== APP_INVENTORY_PATH
+            && requestUrl.pathname !== APP_FAKE_IMASAGE_PATH) return;
 
         event.respondWith((async () => {
             try {

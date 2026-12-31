@@ -275,7 +275,7 @@
 
     .order-submit {
         position: sticky;
-        bottom: calc(84px + env(safe-area-inset-bottom));
+        bottom: calc(16px + env(safe-area-inset-bottom));
         z-index: 1;
         min-height: 50px;
         box-shadow: var(--shadow-md);

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f6f6f8">
+    <meta name="description" content="Trình dựng hội thoại kiểu iPhone, tùy chỉnh ngay trên điện thoại.">
+    <title>Messages Studio</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./thread.js" defer></script>
+    <script src="./export.js" defer></script>
+    <script src="./picker.js" defer></script>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <main class="studio">
+      <section class="conversation" data-wallpaper="light" data-service="sms" aria-label="Bản xem trước hội thoại">
+        <div class="status-bar" aria-label="Thanh trạng thái">
+          <span class="status-time" id="status-time">09:41</span>
+          <div class="status-icons" aria-hidden="true">
+            <span class="signal-icon" id="signal-icon" data-level="4"><i></i><i></i><i></i><i></i></span>
+            <svg class="wifi-icon" viewBox="0 0 16 12"><path class="wifi-arc" d="M1.3 4.4a9.8 9.8 0 0 1 13.4 0M3.7 6.9a6.3 6.3 0 0 1 8.6 0" /><path class="wifi-dot" d="M8 11.4 5.9 9.3a3 3 0 0 1 4.2 0Z" /></svg>
+            <span class="battery" role="img" aria-label="Pin 86 phần trăm"><span class="battery-level" id="battery-level"></span><span class="battery-percentage" id="battery-percentage">86</span></span>
+          </div>
+        </div>
+
+        <header class="chat-header">
+          <button class="back-button" type="button" aria-label="Quay lại">
+            <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" /></svg>
+            <b class="unread-badge" id="unread-badge">12</b>
+          </button>
+          <button class="contact contact-trigger" id="contact-trigger" type="button" aria-label="Tùy chỉnh hội thoại với người nhận này">
+            <span class="avatar" role="img" aria-label="Ảnh đại diện mặc định"></span>
+            <span class="contact-name"><span id="contact-name">+84 91 2345678</span><svg class="contact-chevron" viewBox="0 0 7 12" aria-hidden="true"><path d="m1.5 1.5 4 4.5-4 4.5" /></svg></span>
+          </button>
+          <div class="header-actions">
+            <button class="clear-icon-button clear-action" type="button" aria-label="Xóa tất cả tin nhắn mẫu" title="Xóa tất cả tin nhắn mẫu">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12m-10 0 1 11h6l1-11M8 6V4h4v2m-3 3v5m2-5v5" /></svg>
+            </button>
+            <button class="create-button create-action" type="button">Tạo</button>
+          </div>
+        </header>
+
+        <div class="thread-meta"><span id="service-label">Tin nhắn văn bản • SMS</span></div>
+        <section class="messages" id="messages" aria-live="polite" aria-label="Tin nhắn">
+          <div class="message received" data-time="09:38"><p>Ê, mày biết ai đẹp trai khoai to nhất Việt Nam không?</p></div>
+          <div class="message sent" data-time="09:39"><p>Ơ, ai vậy mày?</p></div>
+          <div class="message received" data-time="09:40"><p>Anh Trung đẹp trai khoai to chứ ai nữa :)</p></div>
+        </section>
+
+        <form class="composer" id="composer">
+          <button class="add-button" id="add-button" type="button" aria-label="Tạo và tải ảnh hội thoại" title="Tạo và tải ảnh hội thoại">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v8.5m0 0-3.5-3.5M10 12l3.5-3.5M4.5 14v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V14" /></svg>
+          </button>
+          <div class="composer-field" id="composer-field">
+            <label class="visually-hidden" for="message-input">Tin nhắn</label>
+            <textarea id="message-input" rows="1" placeholder="Tin nhắn văn bản • SMS" autocomplete="off" maxlength="500"></textarea>
+            <svg class="dictation-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 8.5v3M6 6v8M9.5 3.5v13M13 6.5v7M16.5 8.5v3" /></svg>
+            <button class="send-button" type="submit" aria-label="Gửi tin nhắn" title="Gửi tin nhắn" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 16 0-12m0 0L5.5 8.5M10 4l4.5 4.5" /></svg>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="workspace-tools" aria-label="Công cụ hội thoại">
+        <div class="tools-heading">
+          <span class="eyebrow">MESSAGES STUDIO</span>
+          <h1>Dựng một cuộc trò chuyện.</h1>
+          <p>Chỉnh chi tiết, thêm lời thoại và xem bản xem trước cập nhật ngay.</p>
+        </div>
+        <button class="customize-button" id="customize-button" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M6 10h11M3 15h14M7 3v4m7 1v4m-5 1v4" /></svg>
+          Tùy chỉnh hội thoại
+        </button>
+        <div class="tool-actions">
+          <button class="tool-clear-button clear-action" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12m-10 0 1 11h6l1-11M8 6V4h4v2m-3 3v5m2-5v5" /></svg>
+            <span class="clear-action-label">Xóa tất cả tin nhắn</span>
+          </button>
+        </div>
+        <div class="tools-note"><span class="live-dot"></span>Bản xem trước tương tác</div>
+      </aside>
+    </main>
+
+    <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+      <form method="dialog" class="settings-form" id="settings-form">
+        <div class="dialog-heading">
+          <div><span class="eyebrow">CÁ NHÂN HÓA</span><h2 id="settings-title">Chi tiết hội thoại</h2></div>
+          <button class="close-button" type="button" aria-label="Đóng">×</button>
+        </div>
+        <label class="field-label" for="setting-name">Số điện thoại</label>
+        <input class="text-field" id="setting-name" name="name" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" value="+84 912 345 678">
+        <div class="field-row">
+          <div>
+            <span class="field-label" id="label-setting-time">Giờ trên thanh trạng thái</span>
+            <input id="setting-time" name="time" type="hidden" value="09:41">
+            <button class="text-field picker-trigger" type="button" data-picker="time" data-target="#setting-time" aria-labelledby="label-setting-time">
+              <span class="picker-value">09:41</span>
+              <svg class="picker-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" /><path d="M10 6v4.2l2.8 1.6" /></svg>
+            </button>
+          </div>
+          <div><label class="field-label" for="setting-battery">Pin (%)</label><input class="text-field" id="setting-battery" name="battery" type="number" min="1" max="100" value="86" inputmode="numeric"></div>
+        </div>
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="setting-signal">Vạch sóng</label>
+            <select class="text-field" id="setting-signal" name="signal">
+              <option value="4">4 vạch</option>
+              <option value="3">3 vạch</option>
+              <option value="2">2 vạch</option>
+              <option value="1">1 vạch</option>
+            </select>
+          </div>
+          <div><label class="field-label" for="setting-unread">Số tin chưa đọc</label><input class="text-field" id="setting-unread" name="unread" type="number" min="0" max="9999" value="12" inputmode="numeric"></div>
+        </div>
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="setting-service">Loại tin nhắn</label>
+            <select class="text-field" id="setting-service" name="service">
+              <option value="sms">SMS (bong bóng xanh lá)</option>
+              <option value="imessage">iMessage (bong bóng xanh dương)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="setting-wallpaper">Giao diện</label>
+            <select class="text-field" id="setting-wallpaper" name="wallpaper">
+              <option value="light">Sáng</option>
+              <option value="dark">Tối</option>
+              <option value="blue">Xanh nhạt</option>
+            </select>
+          </div>
+        </div>
+        <button class="save-button" value="save">Lưu thay đổi</button>
+      </form>
+    </dialog>
+    <dialog class="settings-dialog message-dialog" id="message-dialog" aria-labelledby="message-title">
+      <form method="dialog" class="settings-form" id="message-form">
+        <div class="dialog-heading">
+          <div><span class="eyebrow">TIN NHẮN</span><h2 id="message-title">Tin nhắn mới</h2></div>
+          <button class="close-button" type="button" aria-label="Đóng">×</button>
+        </div>
+        <label class="field-label" for="edit-message-text">Nội dung</label>
+        <textarea class="text-field message-text-field" id="edit-message-text" name="text" maxlength="500" required></textarea>
+        <span class="field-label">Người gửi</span>
+        <div class="direction-picker">
+          <label><input type="radio" name="direction" value="received"><span id="edit-recipient-label">+84 912 345 678</span></label>
+          <label><input type="radio" name="direction" value="sent"><span>Tôi</span></label>
+        </div>
+        <div class="field-row thread-date-time-row">
+          <div>
+            <span class="field-label" id="label-edit-date">Ngày gửi</span>
+            <input id="edit-message-date" name="date" type="hidden">
+            <button class="text-field picker-trigger" type="button" data-picker="date" data-target="#edit-message-date" aria-labelledby="label-edit-date">
+              <span class="picker-value">--/--/----</span>
+              <svg class="picker-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2" /><path d="M3 8.5h14M7 2.8v3M13 2.8v3" /></svg>
+            </button>
+          </div>
+          <div>
+            <span class="field-label" id="label-edit-time">Giờ gửi</span>
+            <input id="edit-message-time" name="time" type="hidden">
+            <button class="text-field picker-trigger" type="button" data-picker="time" data-target="#edit-message-time" aria-labelledby="label-edit-time">
+              <span class="picker-value">--:--</span>
+              <svg class="picker-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" /><path d="M10 6v4.2l2.8 1.6" /></svg>
+            </button>
+          </div>
+        </div>
+        <p class="field-hint">Mốc thời gian tự hiện khi sang ngày khác hoặc cách tin trước từ 1 giờ trở lên.</p>
+        <div class="message-form-actions">
+          <button class="delete-message-button" id="delete-message-button" type="button">Xóa tin nhắn</button>
+          <button class="save-button" id="message-submit-button" value="save">Thêm tin nhắn</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="settings-dialog export-dialog" id="export-dialog" aria-labelledby="export-title">
+      <div class="settings-form export-dialog-body">
+        <div class="dialog-heading">
+          <div><span class="eyebrow">XUẤT HÌNH ẢNH</span><h2 id="export-title">Ảnh hội thoại</h2></div>
+          <button class="close-button" id="export-close-button" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="export-preview-wrap">
+          <img class="export-preview-image" id="export-preview-image" alt="Ảnh xem trước hội thoại">
+        </div>
+        <p class="field-hint export-hint">Nhấn <strong>Tải ảnh về</strong> để lưu, hoặc nhấn giữ vào ảnh trên điện thoại.</p>
+        <div class="export-actions">
+          <a class="save-button export-download-button" id="export-download-link" href="#" download="IMG_1000.png">Tải ảnh về</a>
+          <button class="share-image-button" id="export-share-button" type="button" hidden>Chia sẻ</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog class="settings-dialog picker-dialog" id="time-picker-dialog" aria-labelledby="time-picker-title">
+      <div class="settings-form picker-dialog-body">
+        <div class="dialog-heading">
+          <div><span class="eyebrow">THỜI GIAN</span><h2 id="time-picker-title">Chọn giờ</h2></div>
+          <button class="close-button" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="tp-digital" aria-label="Nhập giờ và phút">
+          <input class="tp-num-box" id="tp-hour-input" type="text" inputmode="numeric" maxlength="2" aria-label="Giờ">
+          <span class="tp-colon" aria-hidden="true">:</span>
+          <input class="tp-num-box" id="tp-minute-input" type="text" inputmode="numeric" maxlength="2" aria-label="Phút">
+        </div>
+        <div class="picker-presets">
+          <button class="preset-chip" type="button" data-time-preset="now">Bây giờ</button>
+          <button class="preset-chip" type="button" data-time-preset="1">+1 phút</button>
+          <button class="preset-chip" type="button" data-time-preset="5">+5 phút</button>
+        </div>
+        <div class="tp-wheels" aria-label="Cuộn chọn giờ và phút">
+          <div class="tp-wheel-highlight" aria-hidden="true"></div>
+          <div class="tp-wheel-col">
+            <span class="tp-col-label">Giờ</span>
+            <div class="tp-wheel" id="tp-hour-wheel" role="listbox" aria-label="Danh sách giờ"></div>
+          </div>
+          <div class="tp-wheel-col">
+            <span class="tp-col-label">Phút</span>
+            <div class="tp-wheel" id="tp-minute-wheel" role="listbox" aria-label="Danh sách phút"></div>
+          </div>
+        </div>
+        <div class="picker-actions">
+          <button class="picker-cancel-button" type="button" data-picker-cancel>Hủy</button>
+          <button class="save-button picker-confirm-button" id="tp-confirm-button" type="button">Xác nhận</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog class="settings-dialog picker-dialog" id="date-picker-dialog" aria-labelledby="date-picker-title">
+      <div class="settings-form picker-dialog-body">
+        <div class="dialog-heading">
+          <div><span class="eyebrow">NGÀY THÁNG</span><h2 id="date-picker-title">Chọn ngày</h2></div>
+          <button class="close-button" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="picker-presets">
+          <button class="preset-chip" type="button" data-date-preset="0">Hôm nay</button>
+          <button class="preset-chip" type="button" data-date-preset="-1">Hôm qua</button>
+          <button class="preset-chip" type="button" data-date-preset="-7">7 ngày trước</button>
+        </div>
+        <div class="dp-nav">
+          <button class="dp-nav-button" id="dp-prev-month" type="button" aria-label="Tháng trước">‹</button>
+          <div class="dp-month-year">
+            <select class="dp-select" id="dp-month-select" aria-label="Tháng"></select>
+            <select class="dp-select" id="dp-year-select" aria-label="Năm"></select>
+          </div>
+          <button class="dp-nav-button" id="dp-next-month" type="button" aria-label="Tháng sau">›</button>
+        </div>
+        <div class="dp-weekdays" aria-hidden="true">
+          <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+        </div>
+        <div class="dp-grid" id="dp-calendar-grid"></div>
+        <div class="picker-actions">
+          <button class="picker-cancel-button" type="button" data-picker-cancel>Hủy</button>
+          <button class="save-button picker-confirm-button" id="dp-confirm-button" type="button">Xác nhận</button>
+        </div>
+      </div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

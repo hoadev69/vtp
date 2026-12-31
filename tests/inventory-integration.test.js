@@ -266,14 +266,16 @@ test('Inventory React and API integrate with isolated SQLite', async () => {
         await desktopAdminLink.waitFor();
         assert.equal(await desktopAdminLink.isVisible(), true);
         await adminPage.setViewportSize({ width: 390, height: 844 });
-        const mobileAdminLink = adminPage.locator('.bottom-navigation a[href="/admin"]');
+        assert.equal(await adminPage.locator('.bottom-navigation').count(), 0);
+        await adminPage.getByRole('button', { name: 'Mở menu HOA SPACE' }).click();
+        const mobileAdminLink = adminPage.locator('.hs-sidebar--drawer a[href="/admin"]');
         await mobileAdminLink.waitFor();
         assert.equal(await mobileAdminLink.isVisible(), true);
+        await adminPage.getByRole('button', { name: 'Đóng menu HOA SPACE' }).click();
         const inventoryHeadingBox = await adminPage.locator('.inventory-page__heading').boundingBox();
         const createButtonBox = await adminPage.locator('.inventory-page__create').boundingBox();
-        const bottomNavigationBox = await adminPage.locator('.bottom-navigation').boundingBox();
         assert.ok(createButtonBox.y - inventoryHeadingBox.y >= 96);
-        assert.ok(bottomNavigationBox.y - (createButtonBox.y + createButtonBox.height) >= 24);
+        assert.ok(createButtonBox.y + createButtonBox.height <= 844);
         const adminInventory = await adminPage.evaluate(async () => {
             const [admin, session, create] = await Promise.all([
                 fetch('/api/admin/me'),
