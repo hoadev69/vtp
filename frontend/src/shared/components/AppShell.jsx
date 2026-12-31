@@ -164,6 +164,7 @@ export default function AppShell({ children, currentPath, currentSearch = '', is
 
     return (
         <div className="app-shell hs-shell">
+            <a className="hs-skip-link" href="#app-main">Bỏ qua điều hướng</a>
             <HoaSpaceSidebar
                 theme={theme}
                 onThemeToggle={() => setTheme(value => value === 'dark' ? 'light' : 'dark')}
@@ -185,18 +186,18 @@ export default function AppShell({ children, currentPath, currentSearch = '', is
                 )}
                 {updateAvailable && isOnline && (
                     <aside className="app-notice app-notice--update" role="status" aria-live="polite">
-                        <span>Đã có phiên bản VTP mới.</span>
+                        <span>Đã có phiên bản Hoa Space mới.</span>
                         <button type="button" onClick={reloadForUpdate}>Tải phiên bản mới</button>
                     </aside>
                 )}
                 {isFullBleed ? (
                     <main className="hs-shell__main hs-shell__main--fullbleed" id="app-main">
-                        {typeof children === 'function' ? children({ authUser, authStatus, retryAuth }) : children}
+                        {typeof children === 'function' ? children({ authUser, authStatus, retryAuth, theme }) : children}
                     </main>
                 ) : (
                     <main className="app-shell__main" id="app-main">
                         <PageContainer>
-                            {typeof children === 'function' ? children({ authUser, authStatus, retryAuth }) : children}
+                            {typeof children === 'function' ? children({ authUser, authStatus, retryAuth, theme }) : children}
                         </PageContainer>
                     </main>
                 )}

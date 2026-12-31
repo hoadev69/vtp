@@ -214,6 +214,7 @@ test('VTP system acceptance integrates React, Express, registry, Admin, Inventor
         assert.equal(database.prepare("SELECT COUNT(*) AS count FROM history WHERE barcode='LEGACY-AMBIG-97'").get().count, 2);
 
         await page.goto(`${origin}/admin`);
+        await page.locator('.hs-sidebar--desktop').getByRole('button', { name: 'Mở rộng mục Quản trị' }).click();
         await page.locator('.hs-sidebar--desktop').getByRole('link', { name: 'IP truy cập' }).click();
         await page.getByRole('heading', { name: 'IP truy cập' }).waitFor();
         const ipRow = page.locator('.admin-management-table tbody tr').filter({ hasText: '203.0.113.97' });
@@ -390,6 +391,7 @@ test('VTP system acceptance integrates React, Express, registry, Admin, Inventor
         assert.equal(database.prepare("SELECT COUNT(*) AS count FROM inventory_history WHERE waybill='INV-P97-DOUBLE' AND creator_username='phase97.operator'").get().count, 1);
 
         await page.goto(`${origin}/admin`);
+        await page.locator('.hs-sidebar--desktop').getByRole('button', { name: 'Mở rộng mục Quản trị' }).click();
         await page.locator('.hs-sidebar--desktop').getByRole('link', { name: 'Tài khoản' }).click();
         await page.getByRole('heading', { name: 'Tài khoản' }).waitFor();
         const operatorRow = page.locator('.admin-account-table tbody tr').filter({ hasText: 'phase97.operator' });

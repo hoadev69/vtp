@@ -49,6 +49,10 @@ export default function App() {
     const isInventoryPage = path.endsWith('/kiemke');
     const isResultPage = path.endsWith('/ketqua.html');
     const isFakeImasagePage = path === '/fake-imasage' || path.startsWith('/fake-imasage/');
+
+    useEffect(() => {
+        document.title = isFakeImasagePage ? 'Hoa Space - Tin Nhắn' : 'Hoa Space - VTP';
+    }, [isFakeImasagePage]);
     const navigate = useCallback(destination => {
         const nextUrl = new URL(destination, window.location.href);
         if (nextUrl.origin !== window.location.origin) {
@@ -93,11 +97,11 @@ export default function App() {
     return (
         <NavigationContext.Provider value={navigate}>
             <AppShell currentPath={path} currentSearch={location.search} isFullBleed={isFakeImasagePage}>
-                {({ authUser, authStatus, retryAuth }) => {
+                {({ authUser, authStatus, retryAuth, theme }) => {
                     if (isFakeImasagePage) {
                         return (
                             <PageErrorBoundary key="fake-imasage">
-                                <FakeImasagePage />
+                                <FakeImasagePage theme={theme} />
                             </PageErrorBoundary>
                         );
                     }

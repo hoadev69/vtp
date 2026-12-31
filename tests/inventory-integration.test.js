@@ -290,7 +290,8 @@ test('Inventory React and API integrate with isolated SQLite', async () => {
         assert.match(adminInventory.result.qrCode, /^data:image\/png;base64,/);
         assert.equal(database.prepare("SELECT COUNT(*) AS count FROM inventory_history WHERE waybill = 'WB-95-ADMIN' AND creator_username = 'phase95.admin'").get().count, 1);
 
-        await operatorPage.getByRole('button', { name: 'Đăng xuất' }).click();
+        await operatorPage.getByRole('button', { name: 'Mở menu HOA SPACE' }).click();
+        await operatorPage.locator('.hs-sidebar--drawer').getByRole('button', { name: 'Đăng xuất' }).click();
         await operatorPage.waitForURL(`${origin}/`);
         const loggedOutStatus = await operatorPage.evaluate(async () => (await fetch('/api/kiemke/me')).status);
         assert.equal(loggedOutStatus, 401);
@@ -330,7 +331,8 @@ test('Inventory React and API integrate with isolated SQLite', async () => {
         await expiryPage.locator('#inventory-username').waitFor();
         assert.equal(database.prepare('SELECT COUNT(*) AS count FROM inventory_history').get().count, beforeExpiredSend);
 
-        await adminPage.getByRole('button', { name: 'Đăng xuất' }).click();
+        await adminPage.getByRole('button', { name: 'Mở menu HOA SPACE' }).click();
+        await adminPage.locator('.hs-sidebar--drawer').getByRole('button', { name: 'Đăng xuất' }).click();
         await adminPage.waitForURL(`${origin}/`);
         const adminLogoutStatuses = await adminPage.evaluate(async () => Promise.all([
             fetch('/api/admin/me').then(response => response.status),

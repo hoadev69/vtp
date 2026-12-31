@@ -1,12 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
     <defs>
-        <linearGradient id="vtp-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#ef4444" />
-            <stop offset="100%" stop-color="#b42318" />
+        <linearGradient id="hs-bg" x1="32" y1="32" x2="480" y2="480" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1e40af" />
+            <stop offset="55%" stop-color="#4f46e5" />
+            <stop offset="100%" stop-color="#7c3aed" />
+        </linearGradient>
+        <linearGradient id="hs-ring" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.08" />
         </linearGradient>
     </defs>
-    <rect width="512" height="512" rx="116" fill="url(#vtp-bg)" />
-    <path d="M132 180L256 108L380 180V332L256 404L132 332V180Z" stroke="rgba(255,255,255,0.3)" stroke-width="18" stroke-linejoin="round" />
-    <path d="M156 184L256 352L356 184" stroke="#ffffff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M256 116V188" stroke="#ffffff" stroke-width="30" stroke-linecap="round" opacity="0.92" />
+    <rect width="512" height="512" rx="124" fill="url(#hs-bg)" />
+    <rect x="20" y="20" width="472" height="472" rx="108" stroke="url(#hs-ring)" stroke-width="14" />
+    <path d="M152 156V356M360 156V356" stroke="#ffffff" stroke-width="42" stroke-linecap="round" />
+    <path d="M152 264C219 229 293 229 360 264" stroke="#ffffff" stroke-width="38" stroke-linecap="round" />
+    <path d="M256 93L271 127L305 142L271 157L256 191L241 157L207 142L241 127L256 93Z" fill="#ffffff" opacity="0.95" />
 </svg>

@@ -1,13 +1,13 @@
 {
     "id": "./",
-    "name": "VTP",
-    "short_name": "VTP",
-    "description": "Ứng dụng VTP",
+    "name": "Hoa Space",
+    "short_name": "Hoa Space",
+    "description": "Hoa Space — Nền tảng đa ứng dụng (VTP & Tin nhắn)",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",
     "orientation": "any",
-    "theme_color": "#d92d20",
+    "theme_color": "#4f46e5",
     "background_color": "#f6f8fa",
     "icons": [
         {

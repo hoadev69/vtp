@@ -81,8 +81,13 @@
     --shadow-sm: 0 1px 2px rgb(15 23 42 / 4%);
     --shadow-md: 0 4px 14px -2px rgb(15 23 42 / 8%), 0 2px 4px -2px rgb(15 23 42 / 4%);
     --shadow-lg: 0 16px 36px -8px rgb(15 23 42 / 14%), 0 4px 10px -2px rgb(15 23 42 / 6%);
-    --transition-fast: 140ms ease;
-    --transition-normal: 180ms ease;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --duration-fast: 130ms;
+    --duration-enter: 220ms;
+    --duration-exit: 160ms;
+    --transition-fast: var(--duration-fast) var(--ease-out);
+    --transition-normal: var(--duration-enter) var(--ease-out);
     --control-height-compact: 36px;
     --control-height: 44px;
     --control-height-prominent: 52px;
@@ -164,6 +169,7 @@ html {
     min-width: 320px;
     min-height: 100%;
     scroll-behavior: smooth;
+    scroll-padding-top: 64px;
 }
 
 body {
@@ -194,6 +200,10 @@ select:not([multiple]):not([size]) {
     background-repeat: no-repeat;
     background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
     background-size: 5px 5px;
+}
+
+select:not([multiple]):not([size])::picker-icon {
+    display: none;
 }
 
 select:not([multiple]):not([size]):hover:not(:disabled) {

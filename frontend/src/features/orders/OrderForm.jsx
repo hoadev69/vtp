@@ -20,6 +20,9 @@ export default function OrderForm({
     error,
     isSubmitting,
 }) {
+    const visibleFields = formFields.filter(field => field.visible);
+    const hiddenFields = formFields.filter(field => !field.visible);
+
     return (
         <form className="order-form" onSubmit={onSubmit} aria-busy={isSubmitting}>
             <AddressSelector
@@ -54,7 +57,17 @@ export default function OrderForm({
                 />
             </div>
 
-            {formFields.length > 0 && (
+            {hiddenFields.map(field => (
+                <input
+                    key={field.key}
+                    id={field.key}
+                    name={field.key}
+                    type="hidden"
+                    value={fieldValues[field.key] ?? field.defaultValue ?? ''}
+                />
+            ))}
+
+            {visibleFields.length > 0 && (
                 <fieldset className="order-fieldset order-dynamic-fields">
                     <legend className="sr-only">Thông tin đơn hàng</legend>
                     <div className="order-section-header" aria-hidden="true">
@@ -62,33 +75,23 @@ export default function OrderForm({
                         <span>Thông tin đơn hàng</span>
                     </div>
                     <div className="order-dynamic-fields__grid">
-                        {formFields.map(field => (
-                            field.visible ? (
-                                <div className="order-field" key={field.key}>
-                                    <label className="order-label" htmlFor={field.key}>
-                                        {field.label}:
-                                    </label>
-                                    <InputControl
-                                        className="order-control"
-                                        clearLabel={field.label}
-                                        clearable
-                                        id={field.key}
-                                        name={field.key}
-                                        onChange={event => onFieldChange(field.key, event.target.value)}
-                                        onClear={() => onFieldChange(field.key, '')}
-                                        type={field.inputType}
-                                        value={fieldValues[field.key] ?? field.defaultValue ?? ''}
-                                    />
-                                </div>
-                            ) : (
-                                <input
-                                    key={field.key}
+                        {visibleFields.map(field => (
+                            <div className="order-field" key={field.key}>
+                                <label className="order-label" htmlFor={field.key}>
+                                    {field.label}:
+                                </label>
+                                <InputControl
+                                    className="order-control"
+                                    clearLabel={field.label}
+                                    clearable
                                     id={field.key}
                                     name={field.key}
-                                    type="hidden"
+                                    onChange={event => onFieldChange(field.key, event.target.value)}
+                                    onClear={() => onFieldChange(field.key, '')}
+                                    type={field.inputType}
                                     value={fieldValues[field.key] ?? field.defaultValue ?? ''}
                                 />
-                            )
+                            </div>
                         ))}
                     </div>
                 </fieldset>

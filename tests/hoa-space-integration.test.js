@@ -52,14 +52,34 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
         // 1. VTP Home inside HOA SPACE vertical sidebar
         await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
         await page.locator('#barcodeInput').waitFor();
+        assert.equal(await page.title(), 'Hoa Space - VTP');
 
         const sidebar = page.locator('.hs-sidebar--desktop');
         await sidebar.waitFor();
+        assert.equal(await page.locator('.hs-skip-link').getAttribute('href'), '#app-main');
         assert.equal(await sidebar.getByText('HOA SPACE').isVisible(), true);
         assert.equal(await sidebar.getByText('APPLICATIONS').isVisible(), true);
         assert.equal(await sidebar.locator('.hs-nav__sublist a[href="/"]').isVisible(), true);
         assert.equal(await sidebar.locator('.hs-nav__sublist a[href="/kiemke"]').isVisible(), true);
         assert.equal(await sidebar.locator('a[href="/fake-imasage"]').isVisible(), true);
+
+        // Desktop collapsible rail toggle via button & hover-to-expand + leave-to-collapse + Ctrl+B
+        await page.getByRole('button', { name: 'Thu gọn thanh bên' }).click();
+        assert.ok((await sidebar.getAttribute('class')).includes('hs-sidebar--collapsed'));
+        // Move mouse away first (clears click suppressHover), then hover back to auto-expand
+        await page.mouse.move(600, 300);
+        await page.mouse.move(24, 240);
+        await page.waitForFunction(() => (
+            document.querySelector('.hs-sidebar--desktop')?.classList.contains('hs-sidebar--hover-expanded')
+        ));
+        assert.equal(await sidebar.locator('#hs-vtp-children').isVisible(), true);
+        // Move mouse away to auto-collapse back to rail
+        await page.mouse.move(600, 300);
+        await page.waitForFunction(() => (
+            !document.querySelector('.hs-sidebar--desktop')?.classList.contains('hs-sidebar--hover-expanded')
+        ));
+        await page.keyboard.press('Control+b');
+        assert.ok(!(await sidebar.getAttribute('class')).includes('hs-sidebar--collapsed'));
 
         // Toggle VTP group collapse & expand
         const vtpToggle = sidebar.locator('.hs-nav__app-toggle');
@@ -78,6 +98,7 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
         // 2. Navigate to fake-imasage via sidebar
         await sidebar.locator('a[href="/fake-imasage"]').click();
         await page.waitForURL(`${origin}/fake-imasage`);
+        assert.equal(await page.title(), 'Hoa Space - Tin Nhắn');
         const iframe = page.locator('iframe.hs-app-frame');
         await iframe.waitFor();
         assert.equal(await iframe.getAttribute('src'), '/apps/fake-imasage/index.html');
@@ -98,6 +119,22 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
             el.contentWindow.getComputedStyle(el.contentDocument.body).backgroundImage
         ));
         assert.match(iframeBg, /radial-gradient/);
+
+        // Light/Dark theme synchronization between HOA SPACE aside and Tin nhắn iframe
+        await sidebar.getByRole('button', { name: 'Bật giao diện tối' }).click();
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+        await page.waitForFunction(() => {
+            const doc = document.querySelector('iframe.hs-app-frame')?.contentDocument;
+            return doc?.documentElement?.dataset?.hsTheme === 'dark'
+                && doc?.querySelector('.conversation')?.getAttribute('data-wallpaper') === 'dark';
+        });
+        await sidebar.getByRole('button', { name: 'Bật giao diện sáng' }).click();
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+        await page.waitForFunction(() => {
+            const doc = document.querySelector('iframe.hs-app-frame')?.contentDocument;
+            return doc?.documentElement?.dataset?.hsTheme === 'light'
+                && doc?.querySelector('.conversation')?.getAttribute('data-wallpaper') === 'light';
+        });
 
         // 3. Direct refresh & back/forward navigation
         await page.reload({ waitUntil: 'networkidle' });
@@ -122,6 +159,9 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
         assert.equal(await page.locator('.admin-management-nav').count(), 0);
         assert.equal(await page.locator('.app-navigation--desktop').count(), 0);
         assert.equal(await page.locator('.app-navigation--mobile').count(), 0);
+        // Admin submenu stays collapsed until user clicks to expand
+        assert.equal(await sidebar.locator('#hs-vtp-admin-children').count(), 0);
+        await sidebar.getByRole('button', { name: 'Mở rộng mục Quản trị' }).click();
         assert.equal(await sidebar.locator('a[href="/admin?section=ips"]').getAttribute('aria-current'), 'page');
 
         // Switch admin tab inside page -> sidebar nested item follows
@@ -129,10 +169,17 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
         await page.waitForURL(`${origin}/admin?section=accounts`);
         assert.equal(await sidebar.locator('a[href="/admin?section=accounts"]').getAttribute('aria-current'), 'page');
 
-        // 5. Mobile responsive drawer
+        // 5. Mobile responsive drawer: Escape closes & restores focus to trigger
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.getByRole('button', { name: 'Mở menu HOA SPACE' }).click();
+        const menuTrigger = page.getByRole('button', { name: 'Mở menu HOA SPACE' });
+        await menuTrigger.click();
         const drawer = page.locator('.hs-sidebar--drawer');
+        await drawer.waitFor();
+        await page.keyboard.press('Escape');
+        await drawer.waitFor({ state: 'hidden' });
+        assert.equal(await menuTrigger.evaluate(el => document.activeElement === el), true);
+
+        await menuTrigger.click();
         await drawer.waitFor();
         await drawer.locator('a[href="/fake-imasage"]').click();
         await page.waitForURL(`${origin}/fake-imasage`);

@@ -266,10 +266,25 @@ const ICONS = {
             <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
         </>
     ),
+    panelLeftClose: (
+        <>
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M9 3v18" />
+            <path d="m16 15-3-3 3-3" />
+        </>
+    ),
+    panelLeftOpen: (
+        <>
+            <rect width="18" height="18" x="3" y="3" rx="2" />
+            <path d="M9 3v18" />
+            <path d="m14 9 3 3-3 3" />
+        </>
+    ),
 };
 
 export function HoaSpaceLogo({ className = '' }) {
     const gradId = `hs-logo-grad-${useId().replace(/:/g, '')}`;
+    const ringId = `hs-logo-ring-${useId().replace(/:/g, '')}`;
     return (
         <span className={`hs-logo${className ? ` ${className}` : ''}`}>
             <svg
@@ -280,15 +295,40 @@ export function HoaSpaceLogo({ className = '' }) {
                 xmlns="http://www.w3.org/2000/svg"
             >
                 <defs>
-                    <linearGradient id={gradId} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stopColor="#2563eb" />
-                        <stop offset="100%" stopColor="#4f46e5" />
+                    <linearGradient id={gradId} x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stopColor="#1e40af" />
+                        <stop offset="55%" stopColor="#4f46e5" />
+                        <stop offset="100%" stopColor="#7c3aed" />
+                    </linearGradient>
+                    <linearGradient id={ringId} x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+                        <stop offset="100%" stopColor="#ffffff" stopOpacity="0.08" />
                     </linearGradient>
                 </defs>
-                <rect x="1" y="1" width="30" height="30" rx="8" fill={`url(#${gradId})`} />
-                <path d="M10 10v12M22 10v12M10 16h12" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                <rect x="1" y="1" width="30" height="30" rx="9" fill={`url(#${gradId})`} />
+                <rect x="2" y="2" width="28" height="28" rx="8" stroke={`url(#${ringId})`} strokeWidth="1" />
+                <path
+                    d="M9.5 9.75v12.5M22.5 9.75v12.5"
+                    stroke="#ffffff"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M9.5 16.5c4.2-2.2 8.8-2.2 13 0"
+                    stroke="#ffffff"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M16 5.8l.95 2.15L19.1 8.9l-2.15.95L16 12l-.95-2.15L12.9 8.9l2.15-.95L16 5.8Z"
+                    fill="#ffffff"
+                    opacity="0.95"
+                />
             </svg>
-            <span className="hs-logo__wordmark">HOA SPACE</span>
+            <span className="hs-logo__wordmark">
+                <span className="hs-logo__wordmark-main">HOA</span>{' '}
+                <span className="hs-logo__wordmark-sub">SPACE</span>
+            </span>
         </span>
     );
 }
