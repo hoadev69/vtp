@@ -38,7 +38,7 @@ export default function OrderForm({
             <div className="order-field order-barcode-panel">
                 <label className="order-label order-label--with-icon" htmlFor="barcodeInput">
                     <AppIcon name="scanBarcode" size={16} />
-                    <span>Số mã vận đơn</span>
+                    <span>Mã vận đơn</span>
                 </label>
                 <InputControl
                     className="order-control order-control--mono"

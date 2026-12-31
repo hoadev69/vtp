@@ -59,9 +59,13 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
         assert.equal(await page.locator('.hs-skip-link').getAttribute('href'), '#app-main');
         assert.equal(await sidebar.getByText('HOA SPACE').isVisible(), true);
         assert.equal(await sidebar.getByText('APPLICATIONS').isVisible(), true);
+        assert.equal(await sidebar.locator('a[href="/fake-imasage"]').isVisible(), true);
+
+        // VTP submenu auto-expands on VTP routes and supports manual toggle
+        const vtpToggle = sidebar.locator('.hs-nav__app-toggle');
+        assert.equal(await vtpToggle.getAttribute('aria-expanded'), 'true');
         assert.equal(await sidebar.locator('.hs-nav__sublist a[href="/"]').isVisible(), true);
         assert.equal(await sidebar.locator('.hs-nav__sublist a[href="/kiemke"]').isVisible(), true);
-        assert.equal(await sidebar.locator('a[href="/fake-imasage"]').isVisible(), true);
 
         // Desktop collapsible rail toggle via button & hover-to-expand + leave-to-collapse + Ctrl+B
         await page.getByRole('button', { name: 'Thu gọn thanh bên' }).click();
@@ -81,9 +85,7 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
         await page.keyboard.press('Control+b');
         assert.ok(!(await sidebar.getAttribute('class')).includes('hs-sidebar--collapsed'));
 
-        // Toggle VTP group collapse & expand
-        const vtpToggle = sidebar.locator('.hs-nav__app-toggle');
-        assert.equal(await vtpToggle.getAttribute('aria-expanded'), 'true');
+        // Toggle VTP group collapse & expand again
         await vtpToggle.click();
         assert.equal(await vtpToggle.getAttribute('aria-expanded'), 'false');
         assert.equal(await sidebar.locator('#hs-vtp-children').count(), 0);
@@ -95,10 +97,12 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
         const hostBgBefore = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
         assert.equal(hostBgBefore, 'none');
 
-        // 2. Navigate to fake-imasage via sidebar
+        // 2. Navigate to fake-imasage via sidebar (VTP submenu auto-collapses off VTP routes)
         await sidebar.locator('a[href="/fake-imasage"]').click();
         await page.waitForURL(`${origin}/fake-imasage`);
         assert.equal(await page.title(), 'Hoa Space - Tin Nhắn');
+        assert.equal(await vtpToggle.getAttribute('aria-expanded'), 'false');
+        assert.equal(await sidebar.locator('#hs-vtp-children').count(), 0);
         const iframe = page.locator('iframe.hs-app-frame');
         await iframe.waitFor();
         assert.equal(await iframe.getAttribute('src'), '/apps/fake-imasage/index.html');
@@ -144,6 +148,7 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
         await page.goBack();
         await page.waitForURL(`${origin}/`);
         await page.locator('#barcodeInput').waitFor();
+        assert.equal(await vtpToggle.getAttribute('aria-expanded'), 'true');
         assert.equal(await sidebar.locator('.hs-nav__sublist a[href="/"]').getAttribute('aria-current'), 'page');
 
         await page.goForward();
@@ -159,9 +164,8 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
         assert.equal(await page.locator('.admin-management-nav').count(), 0);
         assert.equal(await page.locator('.app-navigation--desktop').count(), 0);
         assert.equal(await page.locator('.app-navigation--mobile').count(), 0);
-        // Admin submenu stays collapsed until user clicks to expand
-        assert.equal(await sidebar.locator('#hs-vtp-admin-children').count(), 0);
-        await sidebar.getByRole('button', { name: 'Mở rộng mục Quản trị' }).click();
+        // Admin submenu auto-expands on /admin (and VTP auto-expands on /admin)
+        assert.equal(await sidebar.locator('#hs-vtp-admin-children').isVisible(), true);
         assert.equal(await sidebar.locator('a[href="/admin?section=ips"]').getAttribute('aria-current'), 'page');
 
         // Switch admin tab inside page -> sidebar nested item follows
@@ -190,6 +194,7 @@ test('HOA SPACE integrates VTP and isolated fake-imasage with hierarchical sideb
         // Return to VTP on mobile -> single HOA SPACE drawer only (no legacy bottom navigation)
         await page.getByRole('button', { name: 'Mở menu HOA SPACE' }).click();
         await drawer.waitFor();
+        await drawer.getByRole('button', { name: 'Mở rộng mục VTP' }).click();
         await drawer.locator('.hs-nav__sublist a[href="/"]').click();
         await page.waitForURL(`${origin}/`);
         await page.locator('#barcodeInput').waitFor();

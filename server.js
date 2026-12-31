@@ -992,7 +992,8 @@ app.patch('/api/admin/villages/:id/visibility', requireAdmin, (req, res) => {
 app.get('/api/admin/history', requireAdmin, (req, res) => {
     pruneGeneratedCodeHistory();
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-    const limit = 50;
+    const parsedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isInteger(parsedLimit) ? Math.min(50, Math.max(5, parsedLimit)) : 50;
     const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 120) : '';
     const barcodeLookup = typeof req.query.barcode === 'string' ? req.query.barcode.trim().slice(0, maxTextLength) : '';
     if (barcodeLookup && database.prepare('SELECT 1 FROM barcode_registry WHERE barcode = ? COLLATE BINARY').get(barcodeLookup)) {
@@ -1100,7 +1101,8 @@ app.get('/api/admin/created-codes', requireAdmin, (req, res) => {
 app.get('/api/admin/kiemke-history', requireAdmin, (req, res) => {
     pruneGeneratedCodeHistory();
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-    const limit = 50;
+    const parsedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isInteger(parsedLimit) ? Math.min(50, Math.max(5, parsedLimit)) : 50;
     const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 120) : '';
     const values = [];
     let where = '';
@@ -1132,7 +1134,8 @@ app.get('/api/admin/kiemke-history', requireAdmin, (req, res) => {
 app.get('/api/admin/anonymous-users', requireAdmin, (req, res) => {
     pruneGeneratedCodeHistory();
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-    const limit = 50;
+    const parsedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isInteger(parsedLimit) ? Math.min(50, Math.max(5, parsedLimit)) : 50;
     const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 120) : '';
     const values = [];
     let where = '';
@@ -1216,7 +1219,8 @@ app.get('/api/admin/anonymous-users/:id', requireAdmin, (req, res) => {
 
 app.get('/api/admin/users', requireAdmin, (req, res) => {
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-    const limit = 50;
+    const parsedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isInteger(parsedLimit) ? Math.min(50, Math.max(5, parsedLimit)) : 50;
     const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 120) : '';
     const role = typeof req.query.role === 'string' ? req.query.role : 'all';
     const status = typeof req.query.status === 'string' ? req.query.status : 'all';
@@ -1236,11 +1240,16 @@ app.get('/api/admin/users', requireAdmin, (req, res) => {
     const total = database.prepare(`SELECT COUNT(*) AS count FROM users u ${where}`).get(...values).count;
     const rows = database.prepare(`
         SELECT u.id, u.username, u.role, u.active, u.disabled_reason, u.created_at,
-            COUNT(ih.id) AS order_count, MAX(ih.created_at) AS last_seen
+            (
+                (SELECT COUNT(*) FROM inventory_history ih WHERE ih.created_by_user_id = u.id)
+                + (SELECT COUNT(*) FROM history h WHERE lower(trim(COALESCE(h.creator_username, ''))) = lower(trim(u.username)))
+            ) AS order_count,
+            NULLIF(MAX(
+                COALESCE((SELECT MAX(ih.created_at) FROM inventory_history ih WHERE ih.created_by_user_id = u.id), ''),
+                COALESCE((SELECT MAX(h.created_at) FROM history h WHERE lower(trim(COALESCE(h.creator_username, ''))) = lower(trim(u.username))), '')
+            ), '') AS last_seen
         FROM users u
-        LEFT JOIN inventory_history ih ON ih.created_by_user_id = u.id
         ${where}
-        GROUP BY u.id
         ORDER BY u.created_at DESC, u.id DESC
         LIMIT ? OFFSET ?
     `).all(...values, limit, (page - 1) * limit);
@@ -1369,7 +1378,8 @@ app.delete('/api/admin/users/:id', requireAdmin, (req, res) => {
 app.get('/api/admin/inventory-accounts', requireAdmin, (req, res) => {
     pruneGeneratedCodeHistory();
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-    const limit = 50;
+    const parsedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isInteger(parsedLimit) ? Math.min(50, Math.max(5, parsedLimit)) : 50;
     const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 120) : '';
     const where = search ? "WHERE u.role = 'operator' AND u.username LIKE ?" : "WHERE u.role = 'operator'";
     const values = search ? [`%${search}%`] : [];
@@ -1392,7 +1402,7 @@ app.get('/api/admin/inventory-accounts/:id/orders', requireAdmin, (req, res) => 
     pruneGeneratedCodeHistory();
     const userId = Number.parseInt(req.params.id, 10);
     if (!Number.isInteger(userId)) return res.status(400).json({ error: 'Mã tài khoản không hợp lệ.' });
-    const account = database.prepare("SELECT id FROM users WHERE id = ? AND role IN ('admin', 'operator')").get(userId);
+    const account = database.prepare("SELECT id, username FROM users WHERE id = ? AND role IN ('admin', 'operator')").get(userId);
     if (!account) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
 
     const from = typeof req.query.from === 'string' ? req.query.from : '';
@@ -1419,27 +1429,41 @@ app.get('/api/admin/inventory-accounts/:id/orders', requireAdmin, (req, res) => 
     }
 
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-    const limit = 50;
-    const conditions = ['created_by_user_id = ?', 'created_at >= ?'];
-    const values = [userId, new Date(Date.now() - generatedCodeRetentionMs).toISOString()];
+    const parsedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isInteger(parsedLimit) ? Math.min(50, Math.max(5, parsedLimit)) : 50;
+    const cteValues = [userId, account.username];
+    const conditions = ['created_at >= ?'];
+    const filterValues = [new Date(Date.now() - generatedCodeRetentionMs).toISOString()];
     if (fromDate) {
         conditions.push('created_at >= ?');
-        values.push(fromDate.toISOString());
+        filterValues.push(fromDate.toISOString());
     }
     if (toExclusive) {
         conditions.push('created_at < ?');
-        values.push(toExclusive.toISOString());
+        filterValues.push(toExclusive.toISOString());
     }
     const where = conditions.join(' AND ');
-    const total = database.prepare(`SELECT COUNT(*) AS count FROM inventory_history WHERE ${where}`)
-        .get(...values).count;
+    const userOrdersCte = `
+        WITH user_orders AS (
+            SELECT id, 'kiemke' AS source, waybill, ip, creator_username, created_at
+            FROM inventory_history
+            WHERE created_by_user_id = ?
+            UNION ALL
+            SELECT id, 'tem' AS source, barcode AS waybill, ip, creator_username, created_at
+            FROM history
+            WHERE lower(trim(COALESCE(creator_username, ''))) = lower(trim(?))
+        )
+    `;
+    const total = database.prepare(`${userOrdersCte} SELECT COUNT(*) AS count FROM user_orders WHERE ${where}`)
+        .get(...cteValues, ...filterValues).count;
     const rows = database.prepare(`
-        SELECT id, waybill, ip, creator_username, created_at
-        FROM inventory_history
+        ${userOrdersCte}
+        SELECT id, source, waybill, ip, creator_username, created_at
+        FROM user_orders
         WHERE ${where}
         ORDER BY created_at DESC, id DESC
         LIMIT ? OFFSET ?
-    `).all(...values, limit, (page - 1) * limit);
+    `).all(...cteValues, ...filterValues, limit, (page - 1) * limit);
 
     res.json({ rows, total, page, pages: Math.max(1, Math.ceil(total / limit)) });
 });

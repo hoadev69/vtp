@@ -1,5 +1,5 @@
 .order-page {
-    width: min(100%, 740px);
+    width: min(100%, 720px);
     margin-inline: auto;
 }
 
@@ -27,7 +27,7 @@
 
 .order-surface {
     min-width: 0;
-    padding: clamp(18px, 2.8vw, 24px);
+    padding: clamp(20px, 3vw, 28px);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
     background: var(--color-surface);
@@ -70,17 +70,24 @@
 
 .order-form {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-5);
     min-width: 0;
 }
 
-.order-fieldset {
+.order-fieldset,
+.order-barcode-panel {
     min-width: 0;
     margin: 0;
-    padding: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface-secondary);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.order-barcode-panel,
+.order-dynamic-fields {
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border-subtle);
 }
 
 .order-section-header {
@@ -88,8 +95,8 @@
     align-items: center;
     gap: 8px;
     margin-bottom: var(--space-3);
-    padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--color-border-subtle);
+    padding-bottom: 0;
+    border-bottom: 0;
     color: var(--color-text);
     font-size: var(--font-size-body-small);
     font-weight: 650;
@@ -99,18 +106,11 @@
     color: var(--color-primary);
 }
 
-.order-barcode-panel {
-    padding: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface-secondary);
-}
-
 .order-address__grid,
 .order-dynamic-fields__grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
+    gap: var(--space-3) var(--space-4);
 }
 
 .order-field {
@@ -147,14 +147,22 @@
     display: block;
     width: 100%;
     min-width: 0;
-    min-height: 42px;
+    height: 44px;
+    min-height: 44px;
     padding: 0 var(--space-3);
     border: 1px solid var(--color-border-control);
     border-radius: var(--radius-sm);
     background-color: var(--color-surface);
     color: var(--color-text);
-    font: 400 var(--font-size-body)/1.35 var(--font-family-sans);
+    font: 400 var(--font-size-body)/42px var(--font-family-sans);
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+select.order-control {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0;
+    line-height: 1.25;
 }
 
 .order-control--mono {
@@ -167,11 +175,6 @@
     font-family: var(--font-family-sans);
     font-weight: 400;
     letter-spacing: normal;
-}
-
-select.order-control {
-    line-height: 1.35;
-    vertical-align: middle;
 }
 
 .order-control:hover {
@@ -196,6 +199,7 @@ select.order-control {
     gap: 8px;
     width: 100%;
     min-height: 46px;
+    margin-top: var(--space-1);
     padding: var(--space-3) var(--space-5);
     border: 1px solid var(--color-primary);
     border-radius: var(--radius-md);
@@ -263,13 +267,17 @@ select.order-control {
     }
 
     .order-surface {
-        padding: 16px;
+        padding: 18px 16px;
         border-radius: var(--radius-lg);
     }
 
-    .order-fieldset,
-    .order-barcode-panel {
-        padding: var(--space-3);
+    .order-form {
+        gap: var(--space-4);
+    }
+
+    .order-barcode-panel,
+    .order-dynamic-fields {
+        padding-top: var(--space-4);
     }
 
     .order-address__grid,
@@ -279,16 +287,22 @@ select.order-control {
     }
 
     .order-control {
-        min-height: 48px;
+        height: 46px;
+        min-height: 46px;
         padding-inline: var(--space-3);
         font-size: 16px;
+        line-height: 44px;
+    }
+
+    select.order-control {
+        line-height: 1.25;
     }
 
     .order-submit {
         position: sticky;
         bottom: calc(16px + env(safe-area-inset-bottom));
         z-index: 1;
-        min-height: 50px;
+        min-height: 48px;
         box-shadow: var(--shadow-md);
     }
 }

@@ -19,13 +19,17 @@ export default function AdminDashboard({ onSessionExpired, search = '', user }) 
         setSection(readSectionFromSearch(search));
     }, [search]);
 
+    const params = new URLSearchParams(search || '');
+    const blockedOnly = params.get('filter') === 'blocked';
+    const orderSearch = params.get('search') || '';
+
     return (
         <div className="admin-dashboard-shell">
-            {section === 'overview' && <OrderManagementPage onSessionExpired={onSessionExpired} />}
+            {section === 'overview' && <OrderManagementPage initialSearch={orderSearch} onSessionExpired={onSessionExpired} />}
             {section === 'accounts' && <AccountManagement currentUser={user} onSessionExpired={onSessionExpired} />}
             {section === 'addresses' && <AddressManagement onSessionExpired={onSessionExpired} />}
             {section === 'fields' && <FormFieldManagement onSessionExpired={onSessionExpired} />}
-            {section === 'ips' && <IpManagement onSessionExpired={onSessionExpired} />}
+            {section === 'ips' && <IpManagement initialBlockedOnly={blockedOnly} onSessionExpired={onSessionExpired} />}
         </div>
     );
 }

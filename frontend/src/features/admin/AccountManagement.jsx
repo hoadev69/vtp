@@ -11,8 +11,8 @@ export default function AccountManagement({ currentUser, onSessionExpired }) {
     const [search, setSearch] = useState('');
     const [role, setRole] = useState('all');
     const [status, setStatus] = useState('all');
-    const [roleDrafts, setRoleDrafts] = useState({});
-    const [isEditMode, setIsEditMode] = useState(false);
+    const [selectedAccount, setSelectedAccount] = useState(null);
+    const [modalRole, setModalRole] = useState('operator');
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [passwordAccount, setPasswordAccount] = useState(null);
     const [statusAction, setStatusAction] = useState(null);
@@ -40,7 +40,6 @@ export default function AccountManagement({ currentUser, onSessionExpired }) {
             .then(result => {
                 if (!current) return;
                 setAccounts(result);
-                setRoleDrafts(Object.fromEntries(result.rows.map(account => [account.id, account.role])));
             })
             .catch(requestError => {
                 if (!current) return;
@@ -113,40 +112,32 @@ export default function AccountManagement({ currentUser, onSessionExpired }) {
         }
     }
 
-    async function saveRoles() {
-        const changes = (accounts?.rows || []).filter(account => roleDrafts[account.id] && roleDrafts[account.id] !== account.role);
-        if (!changes.length) {
-            setIsEditMode(false);
-            return;
-        }
+    function openAccountModal(account) {
+        setError('');
+        setSelectedAccount(account);
+        setModalRole(account.role);
+    }
+
+    async function saveSelectedAccountRole(event) {
+        event.preventDefault();
+        if (!selectedAccount || modalRole === selectedAccount.role) return;
+        const account = selectedAccount;
         setError('');
         setMessage('');
-        setBusyId('roles');
-        const savedRoles = {};
-        let requestError = null;
+        setBusyId(account.id);
         try {
-            for (const account of changes) {
-                const nextRole = roleDrafts[account.id];
-                await apiRequest(`/api/admin/users/${account.id}/role`, { method: 'PATCH', body: { role: nextRole } });
-                savedRoles[account.id] = nextRole;
-            }
-        } catch (error) {
-            requestError = error;
+            await apiRequest(`/api/admin/users/${account.id}/role`, { method: 'PATCH', body: { role: modalRole } });
+            setAccounts(current => ({
+                ...current,
+                rows: current.rows.map(row => row.id === account.id ? { ...row, role: modalRole } : row),
+            }));
+            setSelectedAccount(null);
+            setMessage('Đã cập nhật vai trò.');
+        } catch (requestError) {
+            if (!handleAdminAuthorizationError(requestError, onSessionExpired)) setError(getAdminErrorMessage(requestError, 'Không thể cập nhật vai trò.'));
         } finally {
             setBusyId(null);
         }
-        if (Object.keys(savedRoles).length) {
-            setAccounts(current => ({ ...current, rows: current.rows.map(account => (
-                savedRoles[account.id] ? { ...account, role: savedRoles[account.id] } : account
-            )) }));
-            setRoleDrafts(current => ({ ...current, ...savedRoles }));
-        }
-        if (requestError) {
-            if (!handleAdminAuthorizationError(requestError, onSessionExpired)) setError(getAdminErrorMessage(requestError, 'Không thể cập nhật vai trò.'));
-            return;
-        }
-        setMessage(`Đã cập nhật ${changes.length} vai trò.`);
-        setIsEditMode(false);
     }
 
     function toggleStatus(account) {
@@ -210,11 +201,6 @@ export default function AccountManagement({ currentUser, onSessionExpired }) {
         }
     }
 
-    function cancelRoleEdit() {
-        setRoleDrafts(Object.fromEntries((accounts?.rows || []).map(account => [account.id, account.role])));
-        setIsEditMode(false);
-    }
-
     function submitSearch(event) {
         event.preventDefault();
         setPage(1);
@@ -227,17 +213,13 @@ export default function AccountManagement({ currentUser, onSessionExpired }) {
                 <div><p className="admin-eyebrow">QUẢN TRỊ</p><h1 id="account-management-title">Tài khoản</h1></div>
                 <div className="admin-mini-toolbar" aria-label="Thao tác tài khoản">
                     <button className="admin-primary-button" onClick={() => { setError(''); setCreateDialogOpen(true); }} type="button">Tạo tài khoản</button>
-                    {!loading && accounts?.rows.length > 0 && (isEditMode ? <>
-                        <button className="admin-secondary-button" disabled={Boolean(busyId)} onClick={cancelRoleEdit} type="button">Hủy</button>
-                        <button className="admin-secondary-button" disabled={Boolean(busyId)} onClick={saveRoles} type="button">{busyId === 'roles' ? 'Đang lưu...' : 'Lưu vai trò'}</button>
-                    </> : <button className="admin-secondary-button" onClick={() => setIsEditMode(true)} type="button">Sửa</button>)}
                 </div>
             </header>
 
-            {error && !createDialogOpen && !passwordAccount && !statusAction && !deleteAccount && <p className="admin-message admin-message--error" role="alert">{error}</p>}
+            {error && !selectedAccount && !createDialogOpen && !passwordAccount && !statusAction && !deleteAccount && <p className="admin-message admin-message--error" role="alert">{error}</p>}
             {message && <p className="admin-message admin-message--success" role="status">{message}</p>}
 
-            <form className="admin-management-filters" onSubmit={submitSearch}>
+            <form className="admin-management-filters admin-account-filters" onSubmit={submitSearch}>
                 <label>Tìm tài khoản<InputControl clearLabel="tài khoản" clearable maxLength="120" onChange={event => setSearchInput(event.target.value)} onClear={() => setSearchInput('')} value={searchInput} /></label>
                 <label>Vai trò<select onChange={event => { setRole(event.target.value); setPage(1); }} value={role}><option value="all">Tất cả</option><option value="admin">Admin</option><option value="operator">Operator</option></select></label>
                 <label>Trạng thái<select onChange={event => { setStatus(event.target.value); setPage(1); }} value={status}><option value="all">Tất cả</option><option value="active">Đang hoạt động</option><option value="locked">Đã khóa</option></select></label>
@@ -247,23 +229,50 @@ export default function AccountManagement({ currentUser, onSessionExpired }) {
             {loading ? <p className="admin-list-state" role="status">Đang tải tài khoản...</p>
                 : accounts?.rows.length === 0 ? <p className="admin-list-state">Chưa có tài khoản phù hợp.</p>
                     : <div className="admin-table-scroll"><table className="admin-management-table admin-account-table">
-                        <thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Trạng thái</th><th>Tạo lúc</th><th>Số đơn</th><th>Thao tác</th></tr></thead>
+                        <thead><tr><th>Tài khoản</th><th>Trạng thái</th><th>Số đơn</th></tr></thead>
                         <tbody>{(accounts?.rows || []).map(account => {
-                            const isCurrentUser = account.username === currentUser?.username;
-                            return <tr key={account.id}>
-                                <td data-label="Tài khoản">{account.username}</td>
-                                <td data-label="Vai trò">{isEditMode
-                                    ? <select aria-label={`Vai trò ${account.username}`} disabled={isCurrentUser || Boolean(busyId)} onChange={event => setRoleDrafts(value => ({ ...value, [account.id]: event.target.value }))} value={roleDrafts[account.id] || account.role}>
-                                        <option value="admin">Admin</option><option value="operator">Operator</option>
-                                    </select>
-                                    : account.role === 'admin' ? 'Admin' : 'Operator'}</td>
-                                <td data-label="Trạng thái">{account.active ? 'Đang hoạt động' : `Đã khóa${account.disabled_reason ? ` · ${account.disabled_reason}` : ''}`}</td>
-                                <td data-label="Tạo lúc">{account.created_at ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(account.created_at)) : '—'}</td>
-                                <td data-label="Số đơn"><button className="admin-account-order-count" onClick={() => { setOrdersAccount(account); setOrdersPage(1); setOrdersResult(null); setQrWaybills({}); setQrErrors({}); }} type="button">{Number(account.order_count || 0).toLocaleString('vi-VN')}</button></td>
-                                <td className="admin-management-actions" data-label="Thao tác">
-                                    <button className="admin-secondary-button" disabled={isCurrentUser || Boolean(busyId)} onClick={() => toggleStatus(account)} type="button">{account.active ? 'Khóa' : 'Mở khóa'}</button>
-                                    <button className="admin-secondary-button" disabled={Boolean(busyId)} onClick={() => { setError(''); setPasswordAccount(account); }} type="button">Đặt mật khẩu</button>
-                                    <button className="admin-secondary-button admin-danger-button" disabled={isCurrentUser || Boolean(busyId)} onClick={() => { setError(''); setDeleteAccount(account); }} type="button">Xóa</button>
+                            const createdDate = account.created_at
+                                ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(account.created_at))
+                                : '—';
+                            return <tr
+                                className="admin-account-row--clickable"
+                                key={account.id}
+                                onClick={event => {
+                                    if (event.target.closest('button, a, input, select')) return;
+                                    openAccountModal(account);
+                                }}
+                            >
+                                <td data-label="Tài khoản">
+                                    <div className="admin-account-meta">
+                                        <div className="admin-account-meta__top">
+                                            <strong>{account.username}</strong>
+                                            <span className={`admin-address-badge ${account.role === 'admin' ? 'admin-address-badge--district' : ''}`}>{account.role === 'admin' ? 'Admin' : 'Operator'}</span>
+                                        </div>
+                                        <small className="admin-account-meta__date">Tạo {createdDate}</small>
+                                    </div>
+                                </td>
+                                <td data-label="Trạng thái">
+                                    <div className="admin-account-status-cell">
+                                        <span className={`admin-address-status ${account.active ? 'is-visible' : 'is-hidden'}`}>{account.active ? 'Đang hoạt động' : 'Đã khóa'}</span>
+                                        {!account.active && account.disabled_reason && <small className="admin-account-reason">{account.disabled_reason}</small>}
+                                    </div>
+                                </td>
+                                <td data-label="Số đơn">
+                                    <button
+                                        className="admin-account-order-count"
+                                        onClick={event => {
+                                            event.stopPropagation();
+                                            setOrdersAccount(account);
+                                            setOrdersPage(1);
+                                            setOrdersResult(null);
+                                            setQrWaybills({});
+                                            setQrErrors({});
+                                        }}
+                                        type="button"
+                                    >
+                                        <strong>{Number(account.order_count || 0).toLocaleString('vi-VN')}</strong>
+                                        <span>đơn</span>
+                                    </button>
                                 </td>
                             </tr>;
                         })}</tbody>
@@ -272,6 +281,78 @@ export default function AccountManagement({ currentUser, onSessionExpired }) {
                 <button className="admin-secondary-button" disabled={loading || page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))} type="button">Trang trước</button>
                 <button className="admin-secondary-button" disabled={loading || page >= (accounts?.pages || 1)} onClick={() => setPage(value => value + 1)} type="button">Trang sau</button>
             </div></footer>
+            <AdminDialog
+                description={selectedAccount ? `Trạng thái: ${selectedAccount.active ? 'Đang hoạt động' : 'Đã khóa'}` : ''}
+                onClose={() => setSelectedAccount(null)}
+                open={Boolean(selectedAccount)}
+                title={selectedAccount ? `Quản lý tài khoản · ${selectedAccount.username}` : ''}
+            >
+                {error && selectedAccount && <p className="admin-message admin-message--error" role="alert">{error}</p>}
+                {selectedAccount && (() => {
+                    const isSelectedCurrentUser = selectedAccount.username === currentUser?.username;
+                    return <>
+                        <form className="admin-dialog-form" onSubmit={saveSelectedAccountRole}>
+                            <label>
+                                Vai trò
+                                <select
+                                    aria-label={`Vai trò ${selectedAccount.username}`}
+                                    disabled={isSelectedCurrentUser || Boolean(busyId)}
+                                    onChange={event => setModalRole(event.target.value)}
+                                    value={modalRole}
+                                >
+                                    <option value="admin">Admin</option>
+                                    <option value="operator">Operator</option>
+                                </select>
+                            </label>
+                            <div className="admin-dialog__actions">
+                                <button className="admin-secondary-button" disabled={Boolean(busyId)} onClick={() => setSelectedAccount(null)} type="button">Đóng</button>
+                                <button className="admin-primary-button" disabled={isSelectedCurrentUser || Boolean(busyId) || modalRole === selectedAccount.role} type="submit">{busyId === selectedAccount.id ? 'Đang lưu...' : 'Lưu vai trò'}</button>
+                            </div>
+                        </form>
+                        <div className="admin-account-modal-actions" aria-label="Thao tác tài khoản">
+                            <button
+                                className="admin-secondary-button"
+                                disabled={Boolean(busyId)}
+                                onClick={() => {
+                                    const target = selectedAccount;
+                                    setSelectedAccount(null);
+                                    setError('');
+                                    setPasswordAccount(target);
+                                }}
+                                type="button"
+                            >
+                                Đặt mật khẩu
+                            </button>
+                            <button
+                                className="admin-secondary-button"
+                                disabled={isSelectedCurrentUser || Boolean(busyId)}
+                                onClick={() => {
+                                    const target = selectedAccount;
+                                    setSelectedAccount(null);
+                                    toggleStatus(target);
+                                }}
+                                type="button"
+                            >
+                                {selectedAccount.active ? 'Khóa' : 'Mở khóa'}
+                            </button>
+                            <button
+                                className="admin-secondary-button admin-danger-button"
+                                disabled={isSelectedCurrentUser || Boolean(busyId)}
+                                onClick={() => {
+                                    const target = selectedAccount;
+                                    setSelectedAccount(null);
+                                    setError('');
+                                    setDeleteAccount(target);
+                                }}
+                                type="button"
+                            >
+                                Xóa
+                            </button>
+                        </div>
+                    </>;
+                })()}
+            </AdminDialog>
+
             <AdminDialog
                 description="Tên đăng nhập cần từ 3 đến 32 ký tự; mật khẩu tối thiểu 6 ký tự."
                 onClose={() => setCreateDialogOpen(false)}
@@ -351,10 +432,10 @@ export default function AccountManagement({ currentUser, onSessionExpired }) {
                         : <div className="admin-account-orders">{ordersResult.rows.map(order => {
                             const qrOpen = Boolean(qrWaybills[order.waybill]);
                             const qrSrc = `/api/qrcode?text=${encodeURIComponent(order.waybill)}`;
-                            return <article className="admin-account-order" key={order.id}>
+                            return <article className="admin-account-order" key={`${order.source || 'kiemke'}-${order.id}`}>
                                 <div className="admin-account-order__details">
                                     <strong className="admin-order-code">{order.waybill}</strong>
-                                    <span>{order.created_at ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(order.created_at)) : '—'}</span>
+                                    <span>{`${order.source === 'tem' ? 'Tạo tem' : 'Kiểm kê'} · ${order.created_at ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(order.created_at)) : '—'}`}</span>
                                 </div>
                                 <button className="admin-secondary-button" onClick={() => setQrWaybills(value => ({ ...value, [order.waybill]: !value[order.waybill] }))} type="button">{qrOpen ? 'Ẩn QR' : 'Tạo QR'}</button>
                                 {qrOpen && (qrErrors[order.waybill]

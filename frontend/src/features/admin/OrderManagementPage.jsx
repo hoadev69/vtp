@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '../../shared/api/client.js';
 import InputControl from '../../shared/components/InputControl.jsx';
-import ConfirmationDialog from '../../shared/components/ConfirmationDialog.jsx';
 import { useAppNavigation } from '../../shared/NavigationContext.jsx';
 import OrderDetailDialog from './OrderDetailDialog.jsx';
 import { AppIcon } from '../../shared/components/Icons.jsx';
@@ -18,23 +17,73 @@ function creatorIdentity(order) {
         || (order.ip && order.ip !== 'unknown' ? order.ip : 'Chưa ghi nhận IP');
 }
 
-export default function OrderManagementPage({ onSessionExpired }) {
+function countGeographyItems(districts) {
+    if (!Array.isArray(districts)) return 0;
+    return districts.reduce((sum, district) => {
+        const communes = Array.isArray(district.communes) ? district.communes : [];
+        const villagesCount = communes.reduce(
+            (villageSum, commune) => villageSum + (Array.isArray(commune.villages) ? commune.villages.length : 0),
+            0,
+        );
+        return sum + 1 + communes.length + villagesCount;
+    }, 0);
+}
+
+export default function OrderManagementPage({ initialSearch = '', onSessionExpired }) {
     const navigate = useAppNavigation();
-    const [searchInput, setSearchInput] = useState('');
-    const [search, setSearch] = useState('');
-    const [barcodeLookup, setBarcodeLookup] = useState('');
+    const trimmedInitial = initialSearch.trim();
+    const [searchInput, setSearchInput] = useState(() => trimmedInitial.slice(0, 120));
+    const [search, setSearch] = useState(() => trimmedInitial.slice(0, 120));
+    const [barcodeLookup, setBarcodeLookup] = useState(() => trimmedInitial.slice(0, 512));
     const [page, setPage] = useState(1);
     const [result, setResult] = useState(null);
     const [ipSummary, setIpSummary] = useState(null);
+    const [accountTotal, setAccountTotal] = useState(null);
+    const [addressTotal, setAddressTotal] = useState(null);
     const [selectedOrder, setSelectedOrder] = useState(null);
-    const [printConfirmation, setPrintConfirmation] = useState(null);
     const [listError, setListError] = useState('');
     const [summaryError, setSummaryError] = useState('');
     const [isLoading, setIsLoading] = useState(true);
+    const [ordersHighlighted, setOrdersHighlighted] = useState(false);
+    const [isMobile, setIsMobile] = useState(() => (
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            ? window.matchMedia('(max-width: 760px)').matches
+            : false
+    ));
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+        const mq = window.matchMedia('(max-width: 760px)');
+        const onChange = event => {
+            setIsMobile(event.matches);
+            setPage(1);
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onChange);
+        else mq.addListener(onChange);
+        return () => {
+            if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+            else mq.removeListener(onChange);
+        };
+    }, []);
+
+    const pageSize = isMobile ? 10 : 20;
+
+    useEffect(() => {
+        const next = initialSearch.trim();
+        setSearchInput(next.slice(0, 120));
+        setSearch(next.slice(0, 120));
+        setBarcodeLookup(next.slice(0, 512));
+        setPage(1);
+        if (next) {
+            setTimeout(() => {
+                document.getElementById('admin-orders-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+        }
+    }, [initialSearch]);
 
     useEffect(() => {
         let current = true;
-        const query = new URLSearchParams({ page: String(page), search });
+        const query = new URLSearchParams({ page: String(page), limit: String(pageSize), search });
         if (barcodeLookup) query.set('barcode', barcodeLookup);
         setIsLoading(true);
         setListError('');
@@ -49,20 +98,59 @@ export default function OrderManagementPage({ onSessionExpired }) {
             })
             .finally(() => { if (current) setIsLoading(false); });
         return () => { current = false; };
-    }, [page, search, barcodeLookup, onSessionExpired]);
+    }, [page, pageSize, search, barcodeLookup, onSessionExpired]);
 
     useEffect(() => {
         let current = true;
         setSummaryError('');
-        apiRequest('/api/admin/ips')
-            .then(rows => { if (current) setIpSummary(rows); })
-            .catch(error => {
-                if (!current) return;
-                if (error instanceof ApiError && error.status === 401) onSessionExpired('login');
-                else if (error instanceof ApiError && error.status === 403) onSessionExpired('forbidden');
-                else setSummaryError(getAdminErrorMessage(error, 'Không thể tải tổng quan IP.'));
+        Promise.allSettled([
+            apiRequest('/api/admin/ips'),
+            apiRequest('/api/admin/users?page=1'),
+            apiRequest('/api/admin/geography'),
+        ]).then(([ipResult, userResult, geographyResult]) => {
+            if (!current) return;
+            const errors = [ipResult, userResult, geographyResult]
+                .filter(entry => entry.status === 'rejected')
+                .map(entry => entry.reason);
+            const unauthorized = errors.find(error => error instanceof ApiError && error.status === 401);
+            const forbidden = errors.find(error => error instanceof ApiError && error.status === 403);
+            if (unauthorized) {
+                onSessionExpired('login');
+                return;
+            }
+            if (forbidden) {
+                onSessionExpired('forbidden');
+                return;
+            }
+
+            let nextError = '';
+            if (ipResult.status === 'fulfilled') {
+                setIpSummary(ipResult.value);
+            } else {
                 setIpSummary(null);
-            });
+                nextError = getAdminErrorMessage(ipResult.reason, 'Không thể tải tổng quan IP.');
+            }
+
+            if (userResult.status === 'fulfilled') {
+                setAccountTotal(Number(userResult.value?.total ?? 0));
+            } else {
+                setAccountTotal(null);
+                if (!nextError) {
+                    nextError = getAdminErrorMessage(userResult.reason, 'Không thể tải tổng quan tài khoản.');
+                }
+            }
+
+            if (geographyResult.status === 'fulfilled') {
+                setAddressTotal(countGeographyItems(geographyResult.value));
+            } else {
+                setAddressTotal(null);
+                if (!nextError) {
+                    nextError = getAdminErrorMessage(geographyResult.reason, 'Không thể tải tổng quan địa danh.');
+                }
+            }
+
+            if (nextError) setSummaryError(nextError);
+        });
         return () => { current = false; };
     }, [onSessionExpired]);
 
@@ -74,22 +162,8 @@ export default function OrderManagementPage({ onSessionExpired }) {
         setBarcodeLookup(normalizedSearch.slice(0, 512));
     }
 
-    function clearSearch() {
-        setSearchInput('');
-        setSearch('');
-        setBarcodeLookup('');
-        setPage(1);
-    }
-
     function printSelectedOrder(order) {
         setSelectedOrder(null);
-        setPrintConfirmation(order);
-    }
-
-    function confirmPrintSelectedOrder() {
-        if (!printConfirmation) return;
-        const order = printConfirmation;
-        setPrintConfirmation(null);
         if (order.short_token) {
             navigate(`/ketqua.html?${order.short_token}`);
             return;
@@ -107,40 +181,55 @@ export default function OrderManagementPage({ onSessionExpired }) {
 
     const pages = Math.max(1, result?.pages || 1);
     const rows = result?.rows || [];
-    const blockedCount = ipSummary?.filter(entry => Boolean(entry.blocked)).length;
+
+    function focusOrdersSection() {
+        if (search || searchInput || barcodeLookup) {
+            setSearchInput('');
+            setSearch('');
+            setBarcodeLookup('');
+            setPage(1);
+            if (window.location.search.includes('search=')) {
+                navigate('/admin');
+            }
+        }
+        document.getElementById('admin-orders-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setOrdersHighlighted(true);
+        setTimeout(() => document.getElementById('admin-order-search')?.focus({ preventScroll: true }), 180);
+        setTimeout(() => setOrdersHighlighted(false), 900);
+    }
 
     return (
         <section className="admin-dashboard" aria-labelledby="admin-dashboard-title">
             <header className="admin-dashboard__topline"><div><p className="admin-eyebrow">THEO DÕI HOẠT ĐỘNG</p><h1 id="admin-dashboard-title">Tổng quan hệ thống</h1></div></header>
             <div className="admin-metrics" aria-label="Thống kê hệ thống">
-                <article className="admin-metric">
+                <button className="admin-metric admin-metric--interactive" onClick={() => focusOrdersSection()} type="button">
                     <div className="admin-metric__header">
-                        <span>Đơn phù hợp</span>
+                        <span>Tổng mã đã tạo</span>
                         <span className="admin-metric__icon" aria-hidden="true"><AppIcon name="orders" size={16} /></span>
                     </div>
-                    <strong>{result ? Number(result.total).toLocaleString('vi-VN') : '—'}</strong>
-                </article>
-                <article className="admin-metric">
+                    <strong>{result ? Number(result.generatedCodeTotal ?? result.total).toLocaleString('vi-VN') : '—'}</strong>
+                </button>
+                <button className="admin-metric admin-metric--interactive" onClick={() => navigate('/admin?section=accounts')} type="button">
                     <div className="admin-metric__header">
-                        <span>Tổng lượt tạo mã</span>
-                        <span className="admin-metric__icon" aria-hidden="true"><AppIcon name="barcode" size={16} /></span>
+                        <span>Tài khoản</span>
+                        <span className="admin-metric__icon" aria-hidden="true"><AppIcon name="accounts" size={16} /></span>
                     </div>
-                    <strong>{result ? Number(result.generatedCodeTotal).toLocaleString('vi-VN') : '—'}</strong>
-                </article>
-                <article className="admin-metric">
+                    <strong>{accountTotal == null ? '—' : accountTotal.toLocaleString('vi-VN')}</strong>
+                </button>
+                <button className="admin-metric admin-metric--interactive" onClick={() => navigate('/admin?section=addresses')} type="button">
+                    <div className="admin-metric__header">
+                        <span>Địa danh</span>
+                        <span className="admin-metric__icon" aria-hidden="true"><AppIcon name="addresses" size={16} /></span>
+                    </div>
+                    <strong>{addressTotal == null ? '—' : addressTotal.toLocaleString('vi-VN')}</strong>
+                </button>
+                <button className="admin-metric admin-metric--interactive" onClick={() => navigate('/admin?section=ips')} type="button">
                     <div className="admin-metric__header">
                         <span>Địa chỉ IP</span>
                         <span className="admin-metric__icon" aria-hidden="true"><AppIcon name="network" size={16} /></span>
                     </div>
                     <strong>{ipSummary ? ipSummary.length.toLocaleString('vi-VN') : '—'}</strong>
-                </article>
-                <article className="admin-metric admin-metric--blocked">
-                    <div className="admin-metric__header">
-                        <span>IP đang chặn</span>
-                        <span className="admin-metric__icon admin-metric__icon--warning" aria-hidden="true"><AppIcon name="blocked" size={16} /></span>
-                    </div>
-                    <strong>{blockedCount == null ? '—' : blockedCount.toLocaleString('vi-VN')}</strong>
-                </article>
+                </button>
             </div>
             {summaryError && <p className="admin-message admin-message--error" role="alert">{summaryError}</p>}
             {result?.barcodeResolution?.status === 'ambiguous' && (
@@ -152,7 +241,7 @@ export default function OrderManagementPage({ onSessionExpired }) {
                 <p className="admin-message" role="status">Mã này đã được giải phóng sau khi hết thời hạn lưu lịch sử.</p>
             )}
 
-            <section className="admin-orders" aria-labelledby="admin-orders-title">
+            <section className={`admin-orders${ordersHighlighted ? ' admin-orders--highlight' : ''}`} id="admin-orders-section" aria-labelledby="admin-orders-title">
                 <div className="admin-orders__heading">
                     <div><p className="admin-eyebrow">ĐƠN HÀNG</p><h2 id="admin-orders-title">Lịch sử tạo tem</h2></div>
                     <form className="admin-search" onSubmit={submitSearch} role="search">
@@ -168,17 +257,17 @@ export default function OrderManagementPage({ onSessionExpired }) {
                 {isLoading ? <p className="admin-list-state" role="status">Đang tải lịch sử...</p>
                     : rows.length === 0 ? <p className="admin-list-state">{search ? 'Không tìm thấy đơn phù hợp.' : 'Chưa có lịch sử đơn hàng.'}</p>
                         : <div className="admin-table-scroll"><table className="admin-order-table">
-                            <thead><tr><th>Thời gian</th><th>Mã vận đơn</th><th>Người nhận / SĐT</th><th>Địa chỉ</th><th>IP</th><th>Người tạo</th><th>Chi tiết</th></tr></thead>
+                            <thead><tr><th>Thời gian</th><th>Mã vận đơn</th><th>Người nhận / SĐT</th><th>Địa chỉ</th><th>IP</th><th>Người tạo</th><th aria-label="Chi tiết" /></tr></thead>
                             <tbody>{rows.map(order => {
                                 const address = [order.district, order.commune, order.village].filter(Boolean).join(' · ') || '—';
-                                return <tr key={order.id}>
+                                return <tr className="admin-order-row--clickable" key={order.id} onClick={() => setSelectedOrder(order)}>
                                     <td data-label="Thời gian">{formatDate(order.created_at)}</td>
                                     <td className="admin-order-code" data-label="Mã vận đơn">{order.barcode || '—'}</td>
                                     <td data-label="Người nhận / SĐT"><span>{order.fields?.nhapTen || '—'}</span><small>{order.fields?.nhapSdt || '—'}</small></td>
                                     <td data-label="Địa chỉ">{address}</td>
                                     <td data-label="IP">{order.ip === 'unknown' ? 'Chưa ghi nhận IP' : order.ip || '—'}</td>
                                     <td data-label="Người tạo">{creatorIdentity(order)}</td>
-                                    <td data-label="Chi tiết"><button className="admin-secondary-button" onClick={() => setSelectedOrder(order)} type="button">Xem chi tiết</button></td>
+                                    <td data-label="Chi tiết"><span aria-hidden="true" className="admin-row-chevron"><AppIcon name="chevronRight" size={16} /></span></td>
                                 </tr>;
                             })}</tbody>
                         </table></div>}
@@ -186,21 +275,12 @@ export default function OrderManagementPage({ onSessionExpired }) {
                 <footer className="admin-pagination" aria-label="Phân trang đơn hàng">
                     <span>{result ? `Trang ${result.page} / ${pages} · ${Number(result.total).toLocaleString('vi-VN')} đơn` : ' '}</span>
                     <div>
-                        <button className="admin-secondary-button" disabled={isLoading || page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))} type="button">Trang trước</button>
-                        <button className="admin-secondary-button" disabled={isLoading || page >= pages} onClick={() => setPage(value => Math.min(pages, value + 1))} type="button">Trang sau</button>
+                        <button className="admin-secondary-button" disabled={isLoading || page <= 1} onClick={() => { setPage(value => Math.max(1, value - 1)); document.getElementById('admin-orders-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} type="button">Trang trước</button>
+                        <button className="admin-secondary-button" disabled={isLoading || page >= pages} onClick={() => { setPage(value => Math.min(pages, value + 1)); document.getElementById('admin-orders-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} type="button">Trang sau</button>
                     </div>
                 </footer>
             </section>
             <OrderDetailDialog onClose={() => setSelectedOrder(null)} onPrintAgain={printSelectedOrder} order={selectedOrder} />
-            <ConfirmationDialog
-                cancelLabel="Hủy"
-                confirmLabel="In lại tem"
-                description={printConfirmation ? `In lại tem từ đơn ${printConfirmation.barcode}?` : ''}
-                onCancel={() => setPrintConfirmation(null)}
-                onConfirm={confirmPrintSelectedOrder}
-                open={Boolean(printConfirmation)}
-                title="Xác nhận in lại tem"
-            />
         </section>
     );
 }

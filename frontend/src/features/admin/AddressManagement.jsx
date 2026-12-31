@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../../shared/api/client.js';
 import AdminDialog from '../../shared/components/AdminDialog.jsx';
 import ConfirmationDialog from '../../shared/components/ConfirmationDialog.jsx';
+import { AppIcon } from '../../shared/components/Icons.jsx';
 import InputControl from '../../shared/components/InputControl.jsx';
 import { getAdminErrorMessage, handleAdminAuthorizationError } from './adminManagementUtils.js';
 
@@ -81,7 +82,16 @@ export default function AddressManagement({ onSessionExpired }) {
                 : { name: draft.name.trim(), communeId: draft.communeId };
         const path = `/api/admin/${resource}${draft.id ? `/${draft.id}` : ''}`;
         try {
+            const isCreating = !draft.id;
             await apiRequest(path, { method: draft.id ? 'PUT' : 'POST', body });
+            if (isCreating) {
+                if (draft.type === 'commune' && draft.districtId) {
+                    setExpandedDistricts(value => ({ ...value, [draft.districtId]: true }));
+                } else if (draft.type === 'village') {
+                    if (draft.districtId) setExpandedDistricts(value => ({ ...value, [draft.districtId]: true }));
+                    if (draft.communeId) setExpandedCommunes(value => ({ ...value, [draft.communeId]: true }));
+                }
+            }
             setMessage(draft.id ? 'Đã cập nhật địa bàn.' : 'Đã thêm địa bàn.');
             setDraft(emptyDraft);
             setDialogOpen(false);
@@ -126,16 +136,35 @@ export default function AddressManagement({ onSessionExpired }) {
 
     const rows = [];
     (districts || []).forEach(district => {
-        rows.push({ type: 'district', entity: district, parent: null });
+        const districtHidden = Boolean(district.is_hidden);
+        rows.push({ type: 'district', entity: district, parent: null, parentHidden: false });
         if (!expandedDistricts[district.id]) return;
         if (!(district.communes || []).length) rows.push({ type: 'empty', parentType: 'commune', parent: district });
         (district.communes || []).forEach(commune => {
-            rows.push({ type: 'commune', entity: commune, parent: district });
+            const communeParentHidden = districtHidden;
+            const communeEffectivelyHidden = Boolean(districtHidden || commune.is_hidden);
+            rows.push({ type: 'commune', entity: commune, parent: district, parentHidden: communeParentHidden });
             if (!expandedCommunes[commune.id]) return;
             if (!(commune.villages || []).length) rows.push({ type: 'empty', parentType: 'village', parent: commune });
-            (commune.villages || []).forEach(village => rows.push({ type: 'village', entity: village, parent: { ...commune, districtId: district.id, districtName: district.name } }));
+            (commune.villages || []).forEach(village => rows.push({
+                type: 'village',
+                entity: village,
+                parent: { ...commune, districtId: district.id, districtName: district.name },
+                parentHidden: communeEffectivelyHidden,
+            }));
         });
     });
+
+    const hasExpanded = Object.values(expandedDistricts).some(Boolean) || Object.values(expandedCommunes).some(Boolean);
+
+    function toggleExpandAll() {
+        if (hasExpanded) {
+            setExpandedDistricts({});
+            setExpandedCommunes({});
+            return;
+        }
+        setExpandedDistricts(Object.fromEntries((districts || []).map(item => [item.id, true])));
+    }
 
     return (
         <section className="admin-management" aria-labelledby="address-management-title">
@@ -143,6 +172,7 @@ export default function AddressManagement({ onSessionExpired }) {
                 <div><p className="admin-eyebrow">QUẢN TRỊ</p><h1 id="address-management-title">Địa bàn</h1></div>
                 <div className="admin-mini-toolbar" aria-label="Thao tác địa bàn">
                     <button className="admin-primary-button" disabled={loading} onClick={startCreate} type="button">Thêm địa bàn</button>
+                    {!loading && (districts || []).length > 0 && <button className="admin-secondary-button" onClick={toggleExpandAll} type="button">{hasExpanded ? 'Thu gọn' : 'Mở tất cả'}</button>}
                     {!loading && rows.length > 0 && <button className="admin-secondary-button" onClick={() => setIsEditMode(value => !value)} type="button">{isEditMode ? 'Xong' : 'Sửa'}</button>}
                 </div>
             </header>
@@ -153,7 +183,7 @@ export default function AddressManagement({ onSessionExpired }) {
                 : rows.length === 0 ? <p className="admin-list-state">Chưa có địa bàn.</p>
                     : <div className="admin-table-scroll"><table className="admin-management-table admin-address-table">
                         <thead><tr><th>Địa bàn</th><th>Cha</th><th>Loại</th><th>Hiển thị</th>{isEditMode && <th>Thao tác</th>}</tr></thead>
-                        <tbody>{rows.map(({ type, entity, parent, parentType }) => {
+                        <tbody>{rows.map(({ type, entity, parent, parentType, parentHidden }) => {
                             if (type === 'empty') return <tr className="admin-address-row admin-address-row--empty" key={`empty-${parent.id}-${parentType}`}><td colSpan={isEditMode ? 5 : 4}>Chưa có {parentType === 'commune' ? 'xã' : 'thôn'} trực thuộc.</td></tr>;
                             const children = type === 'district' ? entity.communes || [] : type === 'commune' ? entity.villages || [] : [];
                             const expanded = type === 'district' ? expandedDistricts[entity.id] : expandedCommunes[entity.id];
@@ -164,21 +194,37 @@ export default function AddressManagement({ onSessionExpired }) {
                             const typeLabel = type === 'district'
                                 ? entity.kind === 'city' ? 'Thành phố' : 'Huyện'
                                 : type === 'commune' ? 'Xã' : 'Thôn';
-                            return <tr className={`admin-address-row admin-address-row--${type}`} key={`${type}-${entity.id}`}>
+                            const effectivelyHidden = Boolean(entity.is_hidden || parentHidden);
+                            const statusLabel = entity.is_hidden ? 'Đang ẩn' : parentHidden ? 'Ẩn theo cha' : 'Đang hiện';
+                            const statusClass = entity.is_hidden ? 'is-hidden' : parentHidden ? 'is-inherited-hidden' : 'is-visible';
+                            const rowClasses = [
+                                'admin-address-row',
+                                `admin-address-row--${type}`,
+                                canExpand ? 'admin-address-row--expandable' : '',
+                                effectivelyHidden ? 'admin-address-row--hidden' : '',
+                            ].filter(Boolean).join(' ');
+                            return <tr
+                                className={rowClasses}
+                                key={`${type}-${entity.id}`}
+                                onClick={canExpand ? event => {
+                                    if (event.target.closest('button, a, input, select')) return;
+                                    toggleExpand();
+                                } : undefined}
+                            >
                                 <td data-label="Địa bàn"><div className="admin-address-tree-node">
                                     <span aria-hidden="true" className="admin-address-tree-node__indent" />
                                     {canExpand
-                                        ? <button aria-expanded={Boolean(expanded)} aria-label={`${expanded ? 'Thu gọn' : 'Mở'} ${type === 'district' ? 'xã trực thuộc' : 'thôn trực thuộc'} ${entity.name}`} className="admin-address-tree-node__toggle" onClick={toggleExpand} type="button">{expanded ? '−' : '+'}</button>
-                                        : <span className="admin-address-tree-node__toggle-placeholder" />}
+                                        ? <button aria-expanded={Boolean(expanded)} aria-label={`${expanded ? 'Thu gọn' : 'Mở'} ${type === 'district' ? 'xã trực thuộc' : 'thôn trực thuộc'} ${entity.name}`} className="admin-address-tree-node__toggle" onClick={toggleExpand} type="button"><AppIcon name="chevronRight" size={14} /></button>
+                                        : <span aria-hidden="true" className="admin-address-tree-node__toggle-placeholder" />}
                                     <span className="admin-address-tree-node__name">{entity.name}</span>
                                     {canExpand && <small>{children.length}</small>}
                                 </div></td>
                                 <td data-label="Cha">{type === 'district' ? '—' : type === 'commune' ? parent.name : `${parent.districtName} · ${parent.name}`}</td>
-                                <td data-label="Loại">{typeLabel}</td>
-                                <td data-label="Hiển thị">{entity.is_hidden ? 'Đang ẩn' : 'Đang hiện'}</td>
+                                <td data-label="Loại"><span className={`admin-address-badge admin-address-badge--${type}`}>{typeLabel}</span></td>
+                                <td data-label="Hiển thị"><span className={`admin-address-status ${statusClass}`}>{statusLabel}</span></td>
                                 {isEditMode && <td className="admin-management-actions" data-label="Thao tác">
                                     <button className="admin-secondary-button" disabled={busy} onClick={() => startEdit(type, entity, parent)} type="button">Sửa</button>
-                                    <button className="admin-secondary-button" disabled={busy} onClick={() => changeAddress(entity, type, entity.is_hidden ? 'show' : 'hide')} type="button">{entity.is_hidden ? 'Hiện' : 'Ẩn'}</button>
+                                    <button className="admin-secondary-button" disabled={busy || parentHidden} onClick={() => changeAddress(entity, type, entity.is_hidden ? 'show' : 'hide')} title={parentHidden ? 'Đang ẩn theo địa bàn cha' : undefined} type="button">{entity.is_hidden ? 'Hiện' : 'Ẩn'}</button>
                                     <button className="admin-secondary-button admin-danger-button" disabled={busy} onClick={() => changeAddress(entity, type, 'delete')} type="button">Xóa</button>
                                 </td>}
                             </tr>;

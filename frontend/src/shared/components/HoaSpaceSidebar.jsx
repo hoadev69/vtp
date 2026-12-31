@@ -54,8 +54,8 @@ export default function HoaSpaceSidebar({
 
     const [sidebarCollapsed, setSidebarCollapsed] = useState(getInitialCollapsed);
     const [hoverExpanded, setHoverExpanded] = useState(false);
-    const [vtpExpanded, setVtpExpanded] = useState(true);
-    const [adminExpanded, setAdminExpanded] = useState(false);
+    const [vtpExpanded, setVtpExpanded] = useState(isVtpRoute);
+    const [adminExpanded, setAdminExpanded] = useState(isAdminRoute);
     const [drawerState, setDrawerState] = useState('closed'); // 'closed' | 'open' | 'closing'
 
     const menuButtonRef = useRef(null);
@@ -162,8 +162,12 @@ export default function HoaSpaceSidebar({
     }, [toggleSidebarCollapsed]);
 
     useEffect(() => {
-        if (isVtpRoute) setVtpExpanded(true);
+        setVtpExpanded(isVtpRoute);
     }, [isVtpRoute]);
+
+    useEffect(() => {
+        setAdminExpanded(isAdminRoute);
+    }, [isAdminRoute]);
 
     // Close mobile drawer immediately on route changes without stealing focus
     useEffect(() => {
@@ -276,26 +280,27 @@ export default function HoaSpaceSidebar({
                         {/* Level 1: VTP Application */}
                         <li className="hs-nav__item">
                             <div className={`hs-nav__app-row${isVtpRoute ? ' is-current-app' : ''}`}>
-                                <button
-                                    className="hs-nav__app-toggle"
-                                    type="button"
-                                    aria-expanded={isCollapsed ? undefined : vtpExpanded}
-                                    aria-controls={isCollapsed ? undefined : vtpListId}
+                                <a
+                                    href="/"
+                                    className={`hs-nav__app-link hs-nav__app-link--vtp${isVtpRoute ? ' is-active' : ''}`}
                                     title={isCollapsed ? 'VTP' : undefined}
-                                    onClick={() => {
-                                        if (isCollapsed) {
-                                            setSidebarCollapsed(false);
-                                            setVtpExpanded(true);
-                                        } else {
-                                            setVtpExpanded(value => !value);
-                                        }
-                                    }}
                                 >
-                                    <span className={`hs-nav__chevron${vtpExpanded ? ' is-expanded' : ''}`} aria-hidden="true">
-                                        <AppIcon name="chevronRight" size={14} />
-                                    </span>
                                     <VtpLogo compact />
-                                </button>
+                                </a>
+                                {!isCollapsed && (
+                                    <button
+                                        className="hs-nav__app-toggle hs-nav__subtoggle"
+                                        type="button"
+                                        aria-label={vtpExpanded ? 'Thu gọn mục VTP' : 'Mở rộng mục VTP'}
+                                        aria-expanded={vtpExpanded}
+                                        aria-controls={vtpListId}
+                                        onClick={() => setVtpExpanded(value => !value)}
+                                    >
+                                        <span className={`hs-nav__chevron${vtpExpanded ? ' is-expanded' : ''}`} aria-hidden="true">
+                                            <AppIcon name="chevronRight" size={14} />
+                                        </span>
+                                    </button>
+                                )}
                             </div>
 
                             {!isCollapsed && vtpExpanded && (
