@@ -84,8 +84,8 @@ test('Admin APIs integrate with isolated SQLite for auth, history, users, geogra
         const adminPage = await request('/admin', { cookie: adminCookie });
         assert.equal(adminPage.status, 200);
         const adminPageHtml = await adminPage.text();
-        assert.match(adminPageHtml, /historyPanel/);
-        assert.doesNotMatch(adminPageHtml, /assets\/index-[^" ]+\.js/);
+        assert.match(adminPageHtml, /<div id="root"><\/div>/);
+        assert.match(adminPageHtml, /assets\/index-[^" ]+\.js/);
 
         const operatorPassword = 'phase94-operator-password';
         const operatorId = database.prepare(`

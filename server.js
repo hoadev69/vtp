@@ -444,10 +444,7 @@ app.get('/apps/fake-imasage', (req, res) => res.redirect('/apps/fake-imasage/'))
 app.use('/apps/fake-imasage', express.static(fakeImasagePublicPath, { index: 'index.html' }));
 
 function sendFrontendApp(req, res, next) {
-    const entrypoint = process.env.NODE_ENV === 'production'
-        ? frontendIndexPath
-        : path.join(__dirname, 'index.html');
-    res.sendFile(entrypoint, error => {
+    res.sendFile(frontendIndexPath, error => {
         if (error) next(error);
     });
 }
@@ -473,12 +470,8 @@ app.get('/ketqua.html', blockIfIpBlocked, identifyAnonymousUser, (req, res) => {
 });
 
 app.get('/admin', (req, res) => {
-    if (process.env.NODE_ENV === 'production') return sendFrontendApp(req, res, () => res.sendStatus(500));
     logSessionDebug(req, '/admin');
-    const user = getAuthenticatedUser(req);
-    if (!user) return res.status(401).sendFile(path.join(__dirname, 'admin.html'));
-    if (user.role !== 'admin') return res.status(403).type('text').send('Không có quyền truy cập.');
-    res.sendFile(path.join(__dirname, 'admin.html'));
+    sendFrontendApp(req, res, () => res.sendStatus(500));
 });
 
 app.get('/kiemke', blockIfIpBlocked, identifyAnonymousUser, (req, res) => {
@@ -486,16 +479,6 @@ app.get('/kiemke', blockIfIpBlocked, identifyAnonymousUser, (req, res) => {
         if (error) res.status(error.statusCode || 500).end();
     });
 });
-
-if (process.env.NODE_ENV !== 'production') {
-    app.get(['/home.css', '/ketqua.css', '/login.css', '/admin.css', '/login.js', '/admin.js', '/navigation.js', '/a7.svg'], (req, res) => {
-        res.sendFile(path.join(__dirname, req.path.slice(1)));
-    });
-
-    app.get(['/kiemke.css', '/kiemke.js'], (req, res) => {
-        res.sendFile(path.join(__dirname, req.path.slice(1)));
-    });
-}
 
 app.use((req, res, next) => {
     if (process.env.NODE_ENV !== 'production'
@@ -1218,6 +1201,7 @@ app.get('/api/admin/anonymous-users/:id', requireAdmin, (req, res) => {
 });
 
 app.get('/api/admin/users', requireAdmin, (req, res) => {
+    pruneGeneratedCodeHistory();
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const parsedLimit = Number.parseInt(req.query.limit, 10);
     const limit = Number.isInteger(parsedLimit) ? Math.min(50, Math.max(5, parsedLimit)) : 50;
